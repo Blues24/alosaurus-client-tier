@@ -47,7 +47,7 @@ public class StatusBadge extends JLabel {
                 new StatusBadge(value, ModernColors.BADGE_GREEN_BG, ModernColors.BADGE_GREEN_FG);
             case "Berlangsung", "Terjadwal", "Live Auction" ->
                 new StatusBadge(value, ModernColors.BADGE_TEAL_BG, ModernColors.BADGE_TEAL_FG);
-            case "Menunggu", "Pending", "Belum Verifikasi", "Direct Flash Sale" ->
+            case "Menunggu", "Pending", "Belum Verifikasi", "Direct Flash Sale", "Outbid" ->
                 new StatusBadge(value, ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
             case "Habis", "Ditolak", "Batal", "Nonaktif" ->
                 new StatusBadge(value, ModernColors.BADGE_RED_BG, ModernColors.BADGE_RED_FG);

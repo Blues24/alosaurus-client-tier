@@ -35,6 +35,10 @@ public class MainController {
     private WebSocketClientHandler wsClient;
 
     public MainController(MainFrame mainFrame) {
+        this(mainFrame, null);
+    }
+
+    public MainController(MainFrame mainFrame, Runnable onLogoutRole) {
         this.mainFrame = mainFrame;
 
         ReferensiApiClient refClient = new ReferensiApiClient();
@@ -46,6 +50,13 @@ public class MainController {
         this.sellerController = new SellerController(mainFrame, sellerClient);
         this.itemController = new ItemController(mainFrame, itemClient);
         this.kurasiLotController = new KurasiLotController(mainFrame, kurasiClient);
+
+        if (onLogoutRole != null) {
+            mainFrame.getLogoutRoleButton().addActionListener(e -> {
+                if (wsClient != null) wsClient.shutdown();
+                onLogoutRole.run();
+            });
+        }
 
         wireModules();
         registerRealtimeListeners();

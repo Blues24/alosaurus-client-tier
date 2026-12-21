@@ -79,9 +79,6 @@ public class MainFrame extends JFrame {
         logoutRoleButton.setBackground(Color.WHITE);
         logoutRoleButton.setForeground(ModernColors.TEXT_DARK);
         logoutRoleButton.setFont(logoutRoleButton.getFont().deriveFont(Font.BOLD, 12f));
-        logoutRoleButton.addActionListener(e -> JOptionPane.showMessageDialog(this,
-                "Sesi Operator Aktif: Admin (Hasbi Ashshiddiq - 2503025)\nModul yang dikerjakan: Modul 1 (Master & Referensi) & Modul 2 (Katalog, Seller & Kurasi).",
-                "Informasi Operator", JOptionPane.INFORMATION_MESSAGE));
         topBarPanel.add(logoutRoleButton, "h 32!");
 
         // Active Navigation Buttons
@@ -112,8 +109,10 @@ public class MainFrame extends JFrame {
         applyShellLayout(false);
         showCard(CARD_REFERENSI);
 
-        setMinimumSize(new Dimension(760, 580));
-        setSize(1280, 780);
+        setMinimumSize(new Dimension(740, 540));
+        java.awt.Rectangle screenBounds = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(1260, Math.max(800, screenBounds.width - 24)),
+                Math.min(740, Math.max(580, screenBounds.height - 20)));
         setLocationRelativeTo(null);
     }
 
@@ -268,5 +267,6 @@ public class MainFrame extends JFrame {
     public ItemCatalogPanel getItemCatalogPanel() { return catalogSellerHubPanel.getItemCatalogPanel(); }
     public SellerPanel getSellerPanel() { return catalogSellerHubPanel.getSellerPanel(); }
     public KurasiLotPanel getKurasiLotPanel() { return catalogSellerHubPanel.getKurasiLotPanel(); }
+    public JButton getLogoutRoleButton() { return logoutRoleButton; }
     public JProgressBar getGlobalProgressBar() { return globalProgressBar; }
 }
