@@ -13,6 +13,9 @@
 # Package Files #
 bin
 bin/*
+node_modules/
+__pycache__/
+*.pyc
 *.war
 *.nar
 *.ear
