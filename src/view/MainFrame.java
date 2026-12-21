@@ -13,7 +13,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.SwingConstants;
@@ -31,6 +30,8 @@ import view.ui.StatusBadge;
 public class MainFrame extends JFrame {
     public static final String CARD_REFERENSI = "REFERENSI";
     public static final String CARD_KATALOG_SELLER = "KATALOG_SELLER";
+    public static final String CARD_LIVE_ESCROW = "LIVE_ESCROW";
+    public static final String CARD_PENGATURAN_REPORT = "PENGATURAN_REPORT";
 
     private static final int COMPACT_BREAKPOINT = 960;
 
@@ -43,6 +44,8 @@ public class MainFrame extends JFrame {
 
     private final MasterReferensiPanel masterReferensiPanel = new MasterReferensiPanel();
     private final CatalogSellerHubPanel catalogSellerHubPanel = new CatalogSellerHubPanel();
+    private final LiveAktivitasPanel liveAktivitasPanel = new LiveAktivitasPanel();
+    private final PengaturanReportPanel pengaturanReportPanel = new PengaturanReportPanel();
 
     private final Map<String, JButton> activeNavButtons = new LinkedHashMap<>();
     private final StatusBadge mysqlBadge = new StatusBadge("• MySQL: Checking...",
@@ -90,10 +93,20 @@ public class MainFrame extends JFrame {
         btnModul2.addActionListener(e -> showCard(CARD_KATALOG_SELLER));
         activeNavButtons.put(CARD_KATALOG_SELLER, btnModul2);
 
+        JButton btnModul5 = createSidebarButton("5. Aktivitas Live & Escrow", true);
+        btnModul5.addActionListener(e -> showCard(CARD_LIVE_ESCROW));
+        activeNavButtons.put(CARD_LIVE_ESCROW, btnModul5);
+
+        JButton btnModul6 = createSidebarButton("6. Pengaturan & Report", true);
+        btnModul6.addActionListener(e -> showCard(CARD_PENGATURAN_REPORT));
+        activeNavButtons.put(CARD_PENGATURAN_REPORT, btnModul6);
+
         // Content CardLayout
         contentPanel.setBackground(ModernColors.CANVAS_BG);
         contentPanel.add(masterReferensiPanel, CARD_REFERENSI);
         contentPanel.add(catalogSellerHubPanel, CARD_KATALOG_SELLER);
+        contentPanel.add(liveAktivitasPanel, CARD_LIVE_ESCROW);
+        contentPanel.add(pengaturanReportPanel, CARD_PENGATURAN_REPORT);
 
         // Footer Progress + Sync Bar
         footerPanel.setBackground(Color.WHITE);
@@ -157,7 +170,7 @@ public class MainFrame extends JFrame {
 
         if (compact) {
             setLayout(new MigLayout("fill, insets 0", "[grow]", "[54!]0[46!]0[grow]0[28!]"));
-            sidebarPanel.setLayout(new MigLayout("fillx, insets 8 16 8 16", "[][grow, fill][grow, fill]"));
+            sidebarPanel.setLayout(new MigLayout("fillx, insets 8 16 8 16", "[][grow, fill][grow, fill][grow, fill][grow, fill]"));
 
             JLabel brand = new JLabel("ALOSAURUS");
             brand.setForeground(Color.WHITE);
@@ -198,16 +211,17 @@ public class MainFrame extends JFrame {
             sidebarPanel.add(opCard, "growx");
 
             // Active Modul 1 & 2
-            activeNavButtons.values().forEach(btn -> {
-                btn.setHorizontalAlignment(SwingConstants.LEFT);
-                sidebarPanel.add(btn, "h 38!");
-            });
+            activeNavButtons.values().forEach(btn -> btn.setHorizontalAlignment(SwingConstants.LEFT));
+            sidebarPanel.add(activeNavButtons.get(CARD_REFERENSI), "h 38!");
+            sidebarPanel.add(activeNavButtons.get(CARD_KATALOG_SELLER), "h 38!");
 
             // Visual disabled group slots matching the shared MainFrame shell
             sidebarPanel.add(createSidebarButton("3. User & Sesi Lelang", false), "h 34!");
             sidebarPanel.add(createSidebarButton("4. Transaksi & Pajak", false), "h 34!");
-            sidebarPanel.add(createSidebarButton("5. Aktivitas Live & Escrow", false), "h 34!");
-            sidebarPanel.add(createSidebarButton("6. Pengaturan & Report", false), "h 34!");
+
+            // Active Modul 5 & 6
+            sidebarPanel.add(activeNavButtons.get(CARD_LIVE_ESCROW), "h 38!");
+            sidebarPanel.add(activeNavButtons.get(CARD_PENGATURAN_REPORT), "h 38!");
 
             // Bottom version text
             JLabel shellVer = new JLabel("FlatLaf Swing Shell • v2.4");
@@ -267,6 +281,8 @@ public class MainFrame extends JFrame {
     public ItemCatalogPanel getItemCatalogPanel() { return catalogSellerHubPanel.getItemCatalogPanel(); }
     public SellerPanel getSellerPanel() { return catalogSellerHubPanel.getSellerPanel(); }
     public KurasiLotPanel getKurasiLotPanel() { return catalogSellerHubPanel.getKurasiLotPanel(); }
+    public LiveAktivitasPanel getLiveAktivitasPanel() { return liveAktivitasPanel; }
+    public PengaturanReportPanel getPengaturanReportPanel() { return pengaturanReportPanel; }
     public JButton getLogoutRoleButton() { return logoutRoleButton; }
     public JProgressBar getGlobalProgressBar() { return globalProgressBar; }
 }
