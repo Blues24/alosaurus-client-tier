@@ -29,7 +29,8 @@ public class LiveAktivitasController {
 
     public void disconnectWebSocket() {
         if (wsClient != null) {
-            wsClient.close();
+            wsClient.shutdown();
+            wsClient = null;
         }
     }
 
