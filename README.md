@@ -5,7 +5,7 @@ Repository ini khusus berisi **Client-Tier (Java Swing MVC + SwingWorker + WebSo
 
 ### Repository Terpisah (Arsitektur 3-Tier + WebSocket)
 1. **Client-Tier (Java Swing)** — `d:\pboproject2026\alosaurus` *(repository ini)*
-2. **Application-Tier (PHP Native REST API)** — `d:\laragon\www\alosaurus-api-php`
+2. **Application-Tier (Go REST API)** — `d:\pboproject2026\alosaurus-go` (`https://github.com/Blues24/alosaurus-go`)
 3. **Realtime WebSocket Server (Node.js + WS)** — `d:\pboproject2026\alosaurus-websocket-server`
 4. **Data-Tier (MySQL + 500k Generator)** — `d:\pboproject2026\alosaurus-data-tier`
 
@@ -23,7 +23,12 @@ Repository ini khusus berisi **Client-Tier (Java Swing MVC + SwingWorker + WebSo
 ---
 
 ## Cara Menjalankan
-1. Nyalakan **Laragon (Apache & MySQL)** (`http://localhost/alosaurus-api-php/public/health`).
+1. Nyalakan **MySQL (Laragon)** lalu jalankan Application-Tier (`alosaurus-go`):
+   ```powershell
+   cd d:\pboproject2026\alosaurus-go
+   go run ./cmd/api
+   ```
+   *(Endpoint aktif pada `http://localhost:8081`)*
 2. Jalankan WebSocket Server di folder `alosaurus-websocket-server`:
    ```powershell
    cd d:\pboproject2026\alosaurus-websocket-server

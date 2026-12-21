@@ -47,7 +47,7 @@ public class MainFrame extends JFrame {
     private final Map<String, JButton> activeNavButtons = new LinkedHashMap<>();
     private final StatusBadge mysqlBadge = new StatusBadge("• MySQL: Checking...",
             ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
-    private final StatusBadge apiBadge = new StatusBadge("• API: localhost/alosaurus-api-php",
+    private final StatusBadge apiBadge = new StatusBadge("• API: localhost:8081 (Go)",
             ModernColors.BADGE_BLUE_BG, ModernColors.BADGE_BLUE_FG);
     private final StatusBadge wsBadge = new StatusBadge("• WebSocket: Connecting...",
             ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);

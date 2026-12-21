@@ -14,7 +14,7 @@ import java.util.StringJoiner;
 import com.google.gson.Gson;
 
 public class ApiClient {
-    public static final String BASE_URL = "http://localhost/alosaurus-api-php/public";
+    public static final String BASE_URL = "http://localhost:8081";
 
     protected final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
