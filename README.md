@@ -4,8 +4,8 @@
 Repository ini khusus berisi **Client-Tier (Java Swing MVC + SwingWorker + WebSocket Client)**.
 
 ### Repository Terpisah (Arsitektur 3-Tier + WebSocket)
-1. **Client-Tier (Java Swing)** — `d:\pboproject2026\alosaurus` *(repository ini)*
-2. **Application-Tier (Go REST API)** — `d:\pboproject2026\alosaurus-go` (`https://github.com/Blues24/alosaurus-go`)
+1. **Client-Tier (Java Swing)** — `d:\pboproject2026\alosaurus` (`https://github.com/Blues24/alosaurus-client-tier`)
+2. **Application-Tier (Go REST API)** — `d:\pboproject2026\alosaurus-go` (`https://github.com/Blues24/alosaurus-application-tier`)
 3. **Realtime WebSocket Server (Node.js + WS)** — `d:\pboproject2026\alosaurus-websocket-server`
 4. **Data-Tier (MySQL + 500k Generator)** — `d:\pboproject2026\alosaurus-data-tier`
 
