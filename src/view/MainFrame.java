@@ -159,6 +159,8 @@ public class MainFrame extends JFrame {
                 int contentWidth = compact ? width : Math.max(460, width - 236);
                 masterReferensiPanel.applyResponsiveLayout(contentWidth);
                 catalogSellerHubPanel.applyResponsiveLayout(contentWidth);
+                liveAktivitasPanel.applyResponsiveLayout(contentWidth);
+                pengaturanReportPanel.applyResponsiveLayout(contentWidth);
             }
         });
     }
