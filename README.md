@@ -4,10 +4,10 @@
 Repository ini khusus berisi **Client-Tier (Java Swing MVC + SwingWorker + WebSocket Client)**.
 
 ### Repository Terpisah (Arsitektur 3-Tier + WebSocket)
-1. **Client-Tier (Java Swing)** — `d:\pboproject2026\alosaurus` (`https://github.com/Blues24/alosaurus-client-tier`)
-2. **Application-Tier (Go REST API)** — `d:\pboproject2026\alosaurus-go` (`https://github.com/Blues24/alosaurus-application-tier`)
-3. **Realtime WebSocket Server (Node.js + WS)** — `d:\pboproject2026\alosaurus-websocket-server`
-4. **Data-Tier (MySQL + 500k Generator)** — `d:\pboproject2026\alosaurus-data-tier`
+1. **Client-Tier (Java Swing)** — https://github.com/Blues24/alosaurus-client-tier
+2. **Application-Tier (Go REST API)** — https://github.com/Blues24/alosaurus-application-tier
+3. **Realtime WebSocket Server (Node.js + WS)** — https://github.com/Blues24/alosaurus-wss
+4. **Data-Tier (MySQL + 500k Generator)** — https://github.com/Blues24/alosaurus-db
 
 ---
 
@@ -23,21 +23,21 @@ Repository ini khusus berisi **Client-Tier (Java Swing MVC + SwingWorker + WebSo
 ---
 
 ## Cara Menjalankan
-1. Nyalakan **MySQL (Laragon)** lalu jalankan Application-Tier (`alosaurus-go`):
+1. Nyalakan **MySQL** lalu jalankan Application-Tier (`https://github.com/Blues24/alosaurus-application-tier`):
    ```powershell
-   cd d:\pboproject2026\alosaurus-go
+   cd alosaurus-application-tier
    go run ./cmd/api
    ```
    *(Endpoint aktif pada `http://localhost:8081`)*
-2. Jalankan WebSocket Server di folder `alosaurus-websocket-server`:
+2. Jalankan WebSocket Server (`https://github.com/Blues24/alosaurus-wss`):
    ```powershell
-   cd d:\pboproject2026\alosaurus-websocket-server
+   cd alosaurus-wss
    node server.js
    ```
-3. Compile & jalankan Client-Tier di folder ini (`alosaurus`):
+3. Compile & jalankan Client-Tier di folder ini (`https://github.com/Blues24/alosaurus-client-tier`):
    ```powershell
-   cd d:\pboproject2026\alosaurus
+   cd alosaurus-client-tier
    $sources = Get-ChildItem -Recurse src -Filter *.java | Select-Object -ExpandProperty FullName
-   javac -encoding UTF-8 -cp "lib\*" -d bin $sources
-   java -cp "bin;lib\*" AlosaurusApp
+   javac -encoding UTF-8 -cp "lib/*" -d bin $sources
+   java -cp "bin;lib/*" AlosaurusApp
    ```
