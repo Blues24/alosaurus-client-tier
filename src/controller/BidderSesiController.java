@@ -14,11 +14,15 @@ import api.Modul34ApiClient;
 import api.Modul34ApiClient.ApiException;
 import api.Modul34ApiClient.LoginResult;
 import api.Modul34ApiClient.PagedList;
+import api.Modul34AuthApi;
+import api.Modul34BidderApi;
+import api.Modul34SesiApi;
 import api.Modul34WsListener;
 import config.Modul34Config;
 import model.Bidder;
 import model.SesiDetail;
 import model.SesiLelang;
+import service.AuthSessionService;
 import view.BidderPanel;
 import view.BidderPanel.BidderFormResult;
 import view.BidderPanel.LoginCredentials;
@@ -32,7 +36,10 @@ import worker.BidderSesiWorker;
 public class BidderSesiController {
     private final BidderPanel bidderPanel;
     private final SesiLelangPanel sesiPanel;
-    private final Modul34ApiClient apiClient;
+    private final AuthSessionService sessionService;
+    private final Modul34AuthApi authApi;
+    private final Modul34BidderApi bidderApi;
+    private final Modul34SesiApi sesiApi;
 
     private Modul34WsListener wsListener;
     private final Timer countdownTimer;
@@ -58,9 +65,21 @@ public class BidderSesiController {
     private Runnable onAuctionSettledGlobal;
 
     public BidderSesiController(BidderPanel bidderPanel, SesiLelangPanel sesiPanel, Modul34ApiClient apiClient) {
+        this(bidderPanel, sesiPanel, apiClient.getSessionService(), apiClient, apiClient, apiClient);
+    }
+
+    /** Konstruktor DIP/ISP: memungkinkan injeksi mock/fake untuk pengujian terisolasi. */
+    public BidderSesiController(BidderPanel bidderPanel, SesiLelangPanel sesiPanel,
+                                AuthSessionService sessionService,
+                                Modul34AuthApi authApi,
+                                Modul34BidderApi bidderApi,
+                                Modul34SesiApi sesiApi) {
         this.bidderPanel = bidderPanel;
         this.sesiPanel = sesiPanel;
-        this.apiClient = apiClient;
+        this.sessionService = sessionService;
+        this.authApi = authApi;
+        this.bidderApi = bidderApi;
+        this.sesiApi = sesiApi;
 
         Runnable handle401 = this::handleUnauthorizedSession;
         BidderSesiWorker.registerUnauthorizedHandler(bidderPanel, handle401);
@@ -108,7 +127,7 @@ public class BidderSesiController {
             @Override
             public void onAuctionSettled(long sesiId, Long transaksiId, Long totalBayar, JsonObject payload) {
                 updateSessionStatusInView(sesiId, "Selesai");
-                if (apiClient.isAuthenticated()) {
+                if (sessionService.isAuthenticated()) {
                     refreshProfileMe();
                 }
                 if (onAuctionSettledGlobal != null) {
@@ -135,9 +154,9 @@ public class BidderSesiController {
             wsListener.shutdown();
         }
         wsListener = new Modul34WsListener(Modul34Config.WS_URL, createWsEventCallback());
-        Bidder active = apiClient.getActiveBidder();
-        if (apiClient.isAuthenticated() && active != null) {
-            wsListener.setAuthCredentials(apiClient.getBearerToken(), active.getIdBidder());
+        Bidder active = sessionService.getActiveBidder();
+        if (sessionService.isAuthenticated() && active != null) {
+            wsListener.setAuthCredentials(sessionService.getBearerToken(), active.getIdBidder());
         }
         wsListener.connect();
     }
@@ -155,7 +174,7 @@ public class BidderSesiController {
 
     /** Handler terpusat saat server mengembalikan HTTP 401. */
     public void handleUnauthorizedSession() {
-        apiClient.clearSession();
+        sessionService.clearSession();
         if (wsListener != null) {
             wsListener.setAuthCredentials(null, 0);
         }
@@ -163,8 +182,7 @@ public class BidderSesiController {
     }
 
     private boolean requireOperatorRole(java.awt.Component parent) {
-        Bidder active = apiClient.getActiveBidder();
-        if (active == null || !active.isOperatorOrAdmin()) {
+        if (!sessionService.isOperatorOrAdmin()) {
             JOptionPane.showMessageDialog(parent,
                     "Akses ditolak. Operasi ini hanya tersedia untuk akun dengan role operator atau admin.",
                     "Akses Ditolak (403)", JOptionPane.WARNING_MESSAGE);
@@ -247,12 +265,12 @@ public class BidderSesiController {
                 "Login berhasil",
                 () -> {
                     LoginResult res = Modul34ApiClient.await(
-                            apiClient.loginAsync(creds.bidderId, creds.email, creds.password));
+                            authApi.loginAsync(creds.bidderId, creds.email, creds.password));
                     if (res.token == null || res.token.isBlank()) {
                         throw new ApiException(401, "Server tidak mengembalikan token autentikasi.");
                     }
                     if (res.bidder == null) {
-                        res.bidder = Modul34ApiClient.await(apiClient.getBidderMeWithTokenAsync(res.token));
+                        res.bidder = Modul34ApiClient.await(authApi.getBidderMeWithTokenAsync(res.token));
                     }
                     if (res.bidder == null) {
                         throw new ApiException(401, "Profil bidder tidak dapat dimuat setelah login.");
@@ -261,7 +279,7 @@ public class BidderSesiController {
                 },
                 res -> {
                     // Commit sesi secara atomik di EDT setelah token + profil lengkap tervalidasi.
-                    apiClient.setSession(res.token, res.bidder);
+                    sessionService.setSession(res.token, res.bidder);
                     if (wsListener != null) {
                         wsListener.setAuthCredentials(res.token, res.bidder.getIdBidder());
                     }
@@ -277,7 +295,7 @@ public class BidderSesiController {
     }
 
     public void refreshProfileMe() {
-        if (!apiClient.isAuthenticated()) {
+        if (!sessionService.isAuthenticated()) {
             JOptionPane.showMessageDialog(bidderPanel,
                     "Silakan login terlebih dahulu untuk mengambil profil aktif.",
                     "Belum Login", JOptionPane.INFORMATION_MESSAGE);
@@ -288,10 +306,10 @@ public class BidderSesiController {
                 bidderPanel.getProgressBar(),
                 "Memperbarui profil & saldo...",
                 "Profil diperbarui",
-                () -> Modul34ApiClient.await(apiClient.getBidderMeAsync()),
+                () -> Modul34ApiClient.await(authApi.getBidderMeAsync()),
                 bidder -> {
                     if (bidder != null) {
-                        apiClient.setSession(apiClient.getBearerToken(), bidder);
+                        sessionService.updateActiveBidder(bidder);
                         updateRoleBoundControls();
                     }
                 });
@@ -314,7 +332,7 @@ public class BidderSesiController {
                 bidderPanel.getProgressBar(),
                 "Memuat data bidder (hal " + reqPage + ")...",
                 "Data bidder siap",
-                () -> Modul34ApiClient.await(apiClient.listBiddersAsync(reqPage, reqLimit, search, status, role)),
+                () -> Modul34ApiClient.await(bidderApi.listBiddersAsync(reqPage, reqLimit, search, status, role)),
                 paged -> {
                     bidderTotalPages = paged.totalPages;
                     bidderPanel.setBidders(paged.items, paged.totalRecords, paged.page, paged.totalPages);
@@ -342,7 +360,7 @@ public class BidderSesiController {
                 bidderPanel.getProgressBar(),
                 "Menyimpan bidder baru...",
                 "Bidder tersimpan",
-                () -> Modul34ApiClient.await(apiClient.createBidderAsync(form.bidder, form.password)),
+                () -> Modul34ApiClient.await(bidderApi.createBidderAsync(form.bidder, form.password)),
                 created -> {
                     JOptionPane.showMessageDialog(bidderPanel,
                             "Bidder baru berhasil ditambahkan.",
@@ -370,7 +388,7 @@ public class BidderSesiController {
                 bidderPanel.getProgressBar(),
                 "Memperbarui bidder #" + selected.getIdBidder() + "...",
                 "Bidder diperbarui",
-                () -> Modul34ApiClient.await(apiClient.updateBidderAsync(form.bidder)),
+                () -> Modul34ApiClient.await(bidderApi.updateBidderAsync(form.bidder)),
                 updated -> {
                     JOptionPane.showMessageDialog(bidderPanel,
                             "Data bidder #" + selected.getIdBidder() + " berhasil diperbarui.",
@@ -401,7 +419,7 @@ public class BidderSesiController {
                 "Menghapus bidder...",
                 "Bidder dihapus",
                 () -> {
-                    Modul34ApiClient.await(apiClient.deleteBidderAsync(selected.getIdBidder()));
+                    Modul34ApiClient.await(bidderApi.deleteBidderAsync(selected.getIdBidder()));
                     return null;
                 },
                 ignored -> loadBidders(),
@@ -507,7 +525,7 @@ public class BidderSesiController {
                 sesiPanel.getProgressBar(),
                 "Memuat sesi lelang aktif...",
                 "Sesi aktif termuat",
-                () -> Modul34ApiClient.await(apiClient.getActiveAuctionsAsync()),
+                () -> Modul34ApiClient.await(sesiApi.getActiveAuctionsAsync()),
                 list -> {
                     sesiTotalPages = 1;
                     sesiPanel.setSessions(list, list.size(), 1, 1);
@@ -534,7 +552,7 @@ public class BidderSesiController {
                 sesiPanel.getProgressBar(),
                 "Memuat sesi lelang (hal " + reqPage + ")...",
                 "Sesi lelang siap",
-                () -> Modul34ApiClient.await(apiClient.listSesiLelangAsync(reqPage, reqLimit, search, status)),
+                () -> Modul34ApiClient.await(sesiApi.listSesiLelangAsync(reqPage, reqLimit, search, status)),
                 (PagedList<SesiLelang> paged) -> {
                     sesiTotalPages = paged.totalPages;
                     sesiPanel.setSessions(paged.items, paged.totalRecords, paged.page, paged.totalPages);
@@ -565,7 +583,7 @@ public class BidderSesiController {
                 sesiPanel.getProgressBar(),
                 "Memuat detail sesi #" + sesiId + "...",
                 "Detail sesi #" + sesiId + " siap",
-                () -> Modul34ApiClient.await(apiClient.getAuctionDetailAsync(sesiId)),
+                () -> Modul34ApiClient.await(sesiApi.getAuctionDetailAsync(sesiId)),
                 detail -> {
                     if (reqSeq != detailRequestSeq.get()) {
                         return; // Respons usang diabaikan (race-condition guard)
@@ -602,7 +620,7 @@ public class BidderSesiController {
                 sesiPanel.getProgressBar(),
                 "Menyimpan sesi lelang baru...",
                 "Sesi lelang tersimpan",
-                () -> Modul34ApiClient.await(apiClient.createSesiLelangAsync(s)),
+                () -> Modul34ApiClient.await(sesiApi.createSesiLelangAsync(s)),
                 created -> {
                     JOptionPane.showMessageDialog(sesiPanel,
                             "Sesi lelang berhasil dibuat.",
@@ -630,7 +648,7 @@ public class BidderSesiController {
                 sesiPanel.getProgressBar(),
                 "Memperbarui sesi #" + selected.getId() + "...",
                 "Sesi diperbarui",
-                () -> Modul34ApiClient.await(apiClient.updateSesiLelangAsync(updated)),
+                () -> Modul34ApiClient.await(sesiApi.updateSesiLelangAsync(updated)),
                 res -> loadSesiPaginated(),
                 null,
                 () -> sesiPanel.setMutationBusy(false));
@@ -656,7 +674,7 @@ public class BidderSesiController {
                 "Menghapus sesi #" + selected.getId() + "...",
                 "Sesi dihapus",
                 () -> {
-                    Modul34ApiClient.await(apiClient.deleteSesiLelangAsync(selected.getId()));
+                    Modul34ApiClient.await(sesiApi.deleteSesiLelangAsync(selected.getId()));
                     return null;
                 },
                 ignored -> loadSesiPaginated(),
@@ -708,8 +726,8 @@ public class BidderSesiController {
     }
 
     public void updateRoleBoundControls() {
-        Bidder active = apiClient.getActiveBidder();
-        boolean isOpOrAdmin = active != null && active.isOperatorOrAdmin();
+        Bidder active = sessionService.getActiveBidder();
+        boolean isOpOrAdmin = sessionService.isOperatorOrAdmin();
         bidderPanel.updateActiveSession(active);
         bidderPanel.setOperatorControlsEnabled(isOpOrAdmin);
         sesiPanel.setOperatorControlsEnabled(isOpOrAdmin);

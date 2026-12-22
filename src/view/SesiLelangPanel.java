@@ -1,10 +1,7 @@
 package view;
 
 import java.awt.Color;
-import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.Frame;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,20 +9,14 @@ import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
 
 import config.Modul34Config;
@@ -34,19 +25,19 @@ import model.SesiLelang;
 import net.miginfocom.swing.MigLayout;
 import util.GsonFactory;
 import util.RupiahFormatter;
-import view.BidderPanel.Modul34BadgeRenderer;
-import view.BidderPanel.StripedBoldRenderer;
-import view.BidderPanel.StripedRenderer;
+import view.Modul34UiStyle.BadgeRenderer;
+import view.Modul34UiStyle.StripedBoldRenderer;
+import view.Modul34UiStyle.StripedRenderer;
 import view.ui.ModernColors;
 import view.ui.RoundedPanel;
 import view.ui.StatusBadge;
 
 /**
  * Standalone JPanel Modul 3: CRUD & Pengaturan Sesi Lelang (50k rows paginated + live countdown & WS sync).
- * Menampilkan detail SesiDetail dengan sesiId yang selalu dipertahankan dari list/URL parameter.
+ * Styling bersama didelegasikan ke {@link Modul34UiStyle} dan dialog ke {@link Modul34Dialogs}.
  */
 public class SesiLelangPanel extends JPanel {
-    private static final Color ALT_ROW_BG = new Color(248, 250, 252);
+    private static final long serialVersionUID = 1L;
 
     private final StatusBadge wsBadge = new StatusBadge("• WS: Offline",
             ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
@@ -133,8 +124,8 @@ public class SesiLelangPanel extends JPanel {
         titleCol.add(title);
         titleCol.add(subtitle, "gaptop 2");
 
-        BidderPanel.styleOutlineButton(loadLiveButton);
-        BidderPanel.stylePrimaryButton(addButton);
+        Modul34UiStyle.styleOutlineButton(loadLiveButton);
+        Modul34UiStyle.stylePrimaryButton(addButton);
 
         JPanel headerActions = new JPanel(new MigLayout("insets 0", "[]8[]8[]"));
         headerActions.setOpaque(false);
@@ -148,7 +139,6 @@ public class SesiLelangPanel extends JPanel {
         headerRow.add(headerActions, "right");
         add(headerRow, "growx, wrap");
 
-        // Filter bar
         rebuildFilterBar(false);
         add(filterPanel, "growx, wrap");
 
@@ -175,9 +165,7 @@ public class SesiLelangPanel extends JPanel {
         emptyLabel.setVisible(false);
         leftCard.add(emptyLabel, "growx");
 
-        // Right card: detail inspector
         buildDetailCard();
-
         gridContainer.setOpaque(false);
         rebuildGrid(false);
         add(gridContainer, "grow, wrap");
@@ -222,10 +210,9 @@ public class SesiLelangPanel extends JPanel {
         detailSubLabel.setForeground(ModernColors.TEXT_MUTED);
         rightCard.add(detailSubLabel, "gaptop 2, growx");
 
-        // Highlight countdown box
         RoundedPanel countdownBox = new RoundedPanel(
                 new MigLayout("fillx, insets 10 14 10 14", "[grow][]"),
-                ALT_ROW_BG, ModernColors.BORDER_LIGHT, 10);
+                Modul34UiStyle.ALT_ROW_BG, ModernColors.BORDER_LIGHT, 10);
         JLabel cdCap = new JLabel("SISA WAKTU SESI");
         cdCap.setFont(cdCap.getFont().deriveFont(Font.BOLD, 10.5f));
         cdCap.setForeground(ModernColors.TEXT_MUTED);
@@ -235,25 +222,25 @@ public class SesiLelangPanel extends JPanel {
         countdownBox.add(detailCountdownVal, "right");
         rightCard.add(countdownBox, "gaptop 10, growx");
 
-        // Price & Metadata Grid
-        JPanel kv = new JPanel(new MigLayout("fillx, insets 4 0 4 0, wrap 2", "[left][right, grow]", "[]6[]6[]6[]6[]6[]6[]6[]6[]6[]"));
+        JPanel kv = new JPanel(new MigLayout("fillx, insets 4 0 4 0, wrap 2",
+                "[left][right, grow]", "[]6[]6[]6[]6[]6[]6[]6[]6[]6[]"));
         kv.setOpaque(false);
-        addKvRow(kv, "Sesi ID (retained)", detailSesiIdVal, true, true);
-        addKvRow(kv, "Kurasi Lot ID", detailLotIdVal, true, false);
-        addKvRow(kv, "Nama Item", detailItemVal, false, false);
-        addKvRow(kv, "Harga Awal", detailHargaAwalVal, true, false);
-        addKvRow(kv, "Harga Saat Ini", detailHargaKiniVal, true, true);
-        addKvRow(kv, "Kelipatan Bid", detailKelipatanVal, true, false);
-        addKvRow(kv, "Pemenang Sementara", detailPemenangVal, true, false);
-        addKvRow(kv, "Waktu Mulai", detailMulaiVal, false, false);
-        addKvRow(kv, "Waktu Selesai", detailSelesaiVal, false, false);
-        addKvRow(kv, "Extended Until", detailExtendedVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Sesi ID (retained)", detailSesiIdVal, false, true);
+        Modul34UiStyle.addKvRow(kv, "Kurasi Lot ID", detailLotIdVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Nama Item", detailItemVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Harga Awal", detailHargaAwalVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Harga Saat Ini", detailHargaKiniVal, false, true);
+        Modul34UiStyle.addKvRow(kv, "Kelipatan Bid", detailKelipatanVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Pemenang Sementara", detailPemenangVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Waktu Mulai", detailMulaiVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Waktu Selesai", detailSelesaiVal, false, false);
+        Modul34UiStyle.addKvRow(kv, "Extended Until", detailExtendedVal, false, false);
         rightCard.add(kv, "gaptop 8, growx");
 
         rightCard.add(new JSeparator(), "gaptop 6, gapbottom 6, growx");
 
-        BidderPanel.styleOutlineButton(detailRefreshBtn);
-        BidderPanel.stylePrimaryButton(detailSettleBtn);
+        Modul34UiStyle.styleOutlineButton(detailRefreshBtn);
+        Modul34UiStyle.stylePrimaryButton(detailSettleBtn);
         detailSettleBtn.setEnabled(false);
 
         JPanel btnRow = new JPanel(new MigLayout("fillx, insets 0", "[][grow]"));
@@ -267,25 +254,13 @@ public class SesiLelangPanel extends JPanel {
         rightCard.add(roleHintLabel, "gaptop 4, growx");
     }
 
-    private void addKvRow(JPanel panel, String label, JLabel valueLbl, boolean mono, boolean accent) {
-        JLabel k = new JLabel(label);
-        k.setFont(k.getFont().deriveFont(Font.PLAIN, 11.5f));
-        k.setForeground(ModernColors.TEXT_MUTED);
-        valueLbl.setFont(mono
-                ? new Font(Font.MONOSPACED, accent ? Font.BOLD : Font.PLAIN, 12)
-                : valueLbl.getFont().deriveFont(Font.BOLD, 12f));
-        valueLbl.setForeground(accent ? ModernColors.PRIMARY : ModernColors.TEXT_DARK);
-        panel.add(k);
-        panel.add(valueLbl, "right");
-    }
-
     private void rebuildFilterBar(boolean compact) {
         filterPanel.removeAll();
-        BidderPanel.stylePrimaryButton(searchButton);
-        BidderPanel.styleOutlineButton(resetFilterButton);
-        BidderPanel.styleOutlineButton(refreshButton);
-        BidderPanel.styleOutlineButton(editButton);
-        BidderPanel.styleDangerButton(deleteButton);
+        Modul34UiStyle.stylePrimaryButton(searchButton);
+        Modul34UiStyle.styleOutlineButton(resetFilterButton);
+        Modul34UiStyle.styleOutlineButton(refreshButton);
+        Modul34UiStyle.styleOutlineButton(editButton);
+        Modul34UiStyle.styleDangerButton(deleteButton);
 
         JPanel actions = new JPanel(new MigLayout("insets 0", "[]6[]6[]6[]"));
         actions.setOpaque(false);
@@ -339,17 +314,7 @@ public class SesiLelangPanel extends JPanel {
     }
 
     private void styleModernTable() {
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(38);
-        table.setShowHorizontalLines(true);
-        table.setShowVerticalLines(false);
-        table.setGridColor(ModernColors.BORDER_LIGHT);
-        table.setBackground(Color.WHITE);
-        table.getTableHeader().setFont(table.getTableHeader().getFont().deriveFont(Font.BOLD, 11f));
-        table.getTableHeader().setForeground(ModernColors.TEXT_MUTED);
-        table.getTableHeader().setBackground(ALT_ROW_BG);
-        table.setFillsViewportHeight(true);
-
+        Modul34UiStyle.styleBaseTable(table, 38);
         table.getColumnModel().getColumn(0).setPreferredWidth(75);
         table.getColumnModel().getColumn(0).setCellRenderer(new StripedRenderer(SwingConstants.LEFT, true, true));
         table.getColumnModel().getColumn(1).setPreferredWidth(80);
@@ -363,7 +328,7 @@ public class SesiLelangPanel extends JPanel {
         table.getColumnModel().getColumn(5).setPreferredWidth(95);
         table.getColumnModel().getColumn(5).setCellRenderer(new StripedRenderer(SwingConstants.CENTER, true, false));
         table.getColumnModel().getColumn(6).setPreferredWidth(110);
-        table.getColumnModel().getColumn(6).setCellRenderer(new Modul34BadgeRenderer());
+        table.getColumnModel().getColumn(6).setCellRenderer(new BadgeRenderer());
     }
 
     public void applyResponsiveLayout(int containerWidth) {
@@ -414,7 +379,7 @@ public class SesiLelangPanel extends JPanel {
         detailSubLabel.setText(sub);
 
         String st = detail.getStatusSesi();
-        detailStatusBadge.updateBadge(st, BidderPanel.getBadgeBg(st), BidderPanel.getBadgeFg(st));
+        detailStatusBadge.updateBadge(st, Modul34UiStyle.getBadgeBg(st), Modul34UiStyle.getBadgeFg(st));
 
         detailSesiIdVal.setText("#" + detail.getSesiId());
         detailLotIdVal.setText("#" + detail.getIdKurasiLot());
@@ -529,147 +494,15 @@ public class SesiLelangPanel extends JPanel {
     }
 
     public SesiLelang showSesiFormDialog(SesiLelang existing) {
-        boolean isEdit = existing != null;
-        Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
-        JDialog dialog = new JDialog(owner, isEdit ? "Edit Sesi Lelang #" + existing.getId() : "Buat Sesi Lelang Baru", true);
-        dialog.getContentPane().setBackground(ModernColors.CANVAS_BG);
-        dialog.setLayout(new MigLayout("fill, insets 20", "[right]12[grow, fill]"));
-
-        JTextField lotIdField = new JTextField(isEdit ? String.valueOf(existing.getIdKurasiLot()) : "", 16);
-        JTextField hargaAwalField = new JTextField(isEdit ? String.valueOf(existing.getHargaAwal()) : "100000", 16);
-        JTextField kelipatanField = new JTextField(isEdit ? String.valueOf(existing.getKelipatanBid()) : "10000", 16);
-        JTextField mulaiField = new JTextField(
-                isEdit ? GsonFactory.formatInputWib(existing.getWaktuMulai())
-                        : GsonFactory.formatInputWib(Instant.now().plus(Duration.ofMinutes(5))), 20);
-        JTextField selesaiField = new JTextField(
-                isEdit ? GsonFactory.formatInputWib(existing.getWaktuSelesai())
-                        : GsonFactory.formatInputWib(Instant.now().plus(Duration.ofHours(2))), 20);
-        JComboBox<String> statusCombo = new JComboBox<>(
-                new String[] { "Terjadwal", "Berlangsung", "Selesai", "Dibatalkan" });
-        if (isEdit) {
-            statusCombo.setSelectedItem(existing.getStatusSesi());
-        }
-
-        JLabel lotLbl = new JLabel("ID Kurasi Lot *");
-        lotLbl.setLabelFor(lotIdField);
-        JLabel hAwalLbl = new JLabel("Harga Awal (Rp) *");
-        hAwalLbl.setLabelFor(hargaAwalField);
-        JLabel kelLbl = new JLabel("Kelipatan Bid (Rp) *");
-        kelLbl.setLabelFor(kelipatanField);
-        JLabel mulaiLbl = new JLabel("Waktu Mulai (WIB) *");
-        mulaiLbl.setLabelFor(mulaiField);
-        JLabel selesaiLbl = new JLabel("Waktu Selesai (WIB) *");
-        selesaiLbl.setLabelFor(selesaiField);
-        JLabel stLbl = new JLabel("Status Sesi");
-        stLbl.setLabelFor(statusCombo);
-
-        dialog.add(lotLbl);
-        dialog.add(lotIdField, "wrap");
-        dialog.add(hAwalLbl);
-        dialog.add(hargaAwalField, "wrap");
-        dialog.add(kelLbl);
-        dialog.add(kelipatanField, "wrap");
-        dialog.add(mulaiLbl);
-        dialog.add(mulaiField, "wrap");
-        dialog.add(selesaiLbl);
-        dialog.add(selesaiField, "wrap");
-        dialog.add(stLbl);
-        dialog.add(statusCombo, "wrap");
-
-        JLabel fmtHint = new JLabel("Format waktu: YYYY-MM-DD HH:MM:SS (Asia/Jakarta +07:00) atau RFC 3339.");
-        fmtHint.setFont(fmtHint.getFont().deriveFont(Font.PLAIN, 11f));
-        fmtHint.setForeground(ModernColors.TEXT_MUTED);
-        dialog.add(fmtHint, "span 2, wrap, gaptop 2");
-
-        final SesiLelang[] out = { null };
-        JButton cancelBtn = new JButton("Batal");
-        JButton saveBtn = new JButton(isEdit ? "Simpan Perubahan" : "Buat Sesi");
-        BidderPanel.styleOutlineButton(cancelBtn);
-        BidderPanel.stylePrimaryButton(saveBtn);
-
-        cancelBtn.addActionListener(e -> dialog.dispose());
-        saveBtn.addActionListener(e -> {
-            try {
-                long lotId = Long.parseLong(lotIdField.getText().trim());
-                long hargaAwal = RupiahFormatter.parseStrict(hargaAwalField.getText());
-                long kelipatan = RupiahFormatter.parseStrict(kelipatanField.getText());
-                Instant mulai = GsonFactory.parseTimestamp(mulaiField.getText());
-                Instant selesai = GsonFactory.parseTimestamp(selesaiField.getText());
-
-                if (lotId <= 0 || hargaAwal <= 0 || kelipatan <= 0) {
-                    JOptionPane.showMessageDialog(dialog,
-                            "ID Lot, Harga Awal, dan Kelipatan Bid harus lebih besar dari 0.",
-                            "Validasi Sesi", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-                if (mulai == null || selesai == null || !selesai.isAfter(mulai)) {
-                    JOptionPane.showMessageDialog(dialog,
-                            "Format waktu tidak valid atau Waktu Selesai harus setelah Waktu Mulai.",
-                            "Validasi Waktu", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-
-                // Buat salinan baru agar objek di SesiTableModel tidak termutasi sebelum PUT sukses.
-                SesiLelang s = new SesiLelang();
-                if (isEdit) {
-                    s.setId(existing.getId());
-                    s.setHargaSaatIni(existing.getHargaSaatIni());
-                    s.setIdPemenangSementara(existing.getIdPemenangSementara());
-                    s.setExtendedUntilIfNonNull(existing.getExtendedUntil());
-                    s.setNamaItem(existing.getNamaItem());
-                    s.setKodeLot(existing.getKodeLot());
-                }
-                s.setIdKurasiLot(lotId);
-                s.setHargaAwal(hargaAwal);
-                if (!isEdit || s.getHargaSaatIni() < hargaAwal) {
-                    s.setHargaSaatIni(hargaAwal);
-                }
-                s.setKelipatanBid(kelipatan);
-                s.setWaktuMulai(mulai);
-                s.setWaktuSelesai(selesai);
-                s.setStatusSesi((String) statusCombo.getSelectedItem());
-                out[0] = s;
-                dialog.dispose();
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog,
-                        "Pastikan ID Lot, Harga Awal, dan Kelipatan Bid berupa bilangan bulat valid.",
-                        "Validasi Nominal", JOptionPane.WARNING_MESSAGE);
-            }
-        });
-
-        JPanel btnRow = new JPanel(new MigLayout("insets 0", "[]8[]"));
-        btnRow.setOpaque(false);
-        btnRow.add(cancelBtn, "h 34!");
-        btnRow.add(saveBtn, "h 34!");
-        dialog.add(btnRow, "span 2, right, gaptop 10");
-
-        dialog.getRootPane().setDefaultButton(saveBtn);
-        dialog.getRootPane().registerKeyboardAction(
-                e -> dialog.dispose(),
-                KeyStroke.getKeyStroke("ESCAPE"),
-                JComponent.WHEN_IN_FOCUSED_WINDOW);
-        dialog.pack();
-        dialog.setMinimumSize(new Dimension(500, 320));
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
-        return out[0];
+        return Modul34Dialogs.showSesiFormDialog(this, existing);
     }
 
     public static String formatCountdown(Instant endTime) {
-        if (endTime == null) return "-";
-        long secs = Duration.between(Instant.now(), endTime).getSeconds();
-        if (secs <= 0) return "Berakhir";
-        long days = secs / 86400;
-        long hrs = (secs % 86400) / 3600;
-        long mins = (secs % 3600) / 60;
-        long s = secs % 60;
-        if (days > 0) {
-            return String.format("%dh %02d:%02d:%02d", days, hrs, mins, s);
-        }
-        return String.format("%02d:%02d:%02d", hrs, mins, s);
+        return Modul34UiStyle.formatCountdown(endTime);
     }
 
     private static final class SesiTableModel extends AbstractTableModel {
+        private static final long serialVersionUID = 1L;
         private static final String[] COLS = {
                 "ID SESI", "LOT ID", "COUNTDOWN", "KELIPATAN", "HARGA SAAT INI", "PEMENANG", "STATUS"
         };
@@ -687,12 +520,6 @@ public class SesiLelangPanel extends JPanel {
         }
 
         void fireCountdownsChanged() {
-            if (!rows.isEmpty()) {
-                fireTableColumnValuesChanged();
-            }
-        }
-
-        private void fireTableColumnValuesChanged() {
             for (int r = 0; r < rows.size(); r++) {
                 fireTableCellUpdated(r, 2);
             }
@@ -722,10 +549,6 @@ public class SesiLelangPanel extends JPanel {
             };
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Getters for BidderSesiController
-    // -------------------------------------------------------------------------
 
     public JButton getLoadLiveButton() { return loadLiveButton; }
     public JButton getAddButton() { return addButton; }

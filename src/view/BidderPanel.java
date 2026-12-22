@@ -1,50 +1,62 @@
 package view;
 
 import java.awt.Color;
-import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Frame;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JPasswordField;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
-import javax.swing.KeyStroke;
-import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.table.AbstractTableModel;
-import javax.swing.table.DefaultTableCellRenderer;
-import javax.swing.table.TableCellRenderer;
 
 import config.Modul34Config;
 import model.Bidder;
 import net.miginfocom.swing.MigLayout;
 import util.RupiahFormatter;
+import view.Modul34UiStyle.BadgeRenderer;
+import view.Modul34UiStyle.StripedBoldRenderer;
+import view.Modul34UiStyle.StripedRenderer;
 import view.ui.ModernColors;
 import view.ui.RoundedPanel;
 import view.ui.StatusBadge;
 
 /**
  * Standalone JPanel Modul 3: Manajemen Bidder (500k rows paginated + sesi login & wallet aktif).
- * Mengikuti desain, warna, tipografi, dan pola MigLayout Modul 1–2.
+ * Styling bersama didelegasikan ke {@link Modul34UiStyle} dan dialog ke {@link Modul34Dialogs}.
  */
 public class BidderPanel extends JPanel {
-    private static final Color ALT_ROW_BG = new Color(248, 250, 252);
+    private static final long serialVersionUID = 1L;
+
+    public static class LoginCredentials {
+        public final long bidderId;
+        public final String email;
+        public final String password;
+
+        public LoginCredentials(long bidderId, String email, String password) {
+            this.bidderId = bidderId;
+            this.email = email;
+            this.password = password;
+        }
+    }
+
+    public static class BidderFormResult {
+        public final Bidder bidder;
+        public final String password;
+
+        public BidderFormResult(Bidder bidder, String password) {
+            this.bidder = bidder;
+            this.password = password;
+        }
+    }
 
     private final JButton loginButton = new JButton("Login / Ganti Sesi");
     private final JButton addButton = new JButton("+ Tambah Bidder");
@@ -102,7 +114,7 @@ public class BidderPanel extends JPanel {
         setBackground(ModernColors.CANVAS_BG);
         setLayout(new MigLayout("fill, insets 24 28 18 28", "[grow]", "[]14[]12[]12[grow]10[]"));
 
-        // Header Row (selaras MasterReferensiPanel & CatalogSellerHubPanel)
+        // Header Row
         JPanel titleCol = new JPanel(new MigLayout("insets 0, wrap 1", "[grow]"));
         titleCol.setOpaque(false);
         JLabel title = new JLabel("3. Manajemen Bidder & Akun");
@@ -114,8 +126,8 @@ public class BidderPanel extends JPanel {
         titleCol.add(title);
         titleCol.add(subtitle, "gaptop 2");
 
-        styleOutlineButton(loginButton);
-        stylePrimaryButton(addButton);
+        Modul34UiStyle.styleOutlineButton(loginButton);
+        Modul34UiStyle.stylePrimaryButton(addButton);
 
         JPanel headerActions = new JPanel(new MigLayout("insets 0", "[]8[]"));
         headerActions.setOpaque(false);
@@ -150,7 +162,7 @@ public class BidderPanel extends JPanel {
         saldoTersediaLabel.setForeground(ModernColors.BADGE_GREEN_FG);
         saldoTertahanLabel.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
         saldoTertahanLabel.setForeground(ModernColors.BADGE_AMBER_FG);
-        styleOutlineButton(refreshMeButton);
+        Modul34UiStyle.styleOutlineButton(refreshMeButton);
 
         sessionCard.add(profileCol, "growx");
         sessionCard.add(buildWalletMiniStat("SALDO TERSEDIA", saldoTersediaLabel), "gapleft 16");
@@ -166,7 +178,6 @@ public class BidderPanel extends JPanel {
         RoundedPanel tableCard = new RoundedPanel(
                 new MigLayout("fill, insets 12", "[grow]", "[]6[grow]4[]"),
                 ModernColors.CARD_BG, ModernColors.BORDER_LIGHT, 14);
-
         JPanel tableHeader = new JPanel(new MigLayout("fillx, insets 0 2 2 2", "[grow][]"));
         tableHeader.setOpaque(false);
         JLabel tblTitle = new JLabel("Daftar Akun Bidder");
@@ -212,7 +223,6 @@ public class BidderPanel extends JPanel {
         pagingBar.add(pageSizeCombo, "right");
         add(pagingBar, "growx");
 
-        // Accessible names
         searchField.getAccessibleContext().setAccessibleName("Cari nama, email, atau ID bidder");
         searchField.putClientProperty("JTextField.placeholderText", "Cari nama, email, atau ID...");
         statusFilter.getAccessibleContext().setAccessibleName("Filter status akun bidder");
@@ -223,7 +233,7 @@ public class BidderPanel extends JPanel {
 
     private JPanel buildWalletMiniStat(String caption, JLabel valueLabel) {
         JPanel box = new JPanel(new MigLayout("insets 4 10 4 10, wrap 1", "[right]"));
-        box.setBackground(ALT_ROW_BG);
+        box.setBackground(Modul34UiStyle.ALT_ROW_BG);
         box.setBorder(BorderFactory.createLineBorder(ModernColors.BORDER_LIGHT));
         JLabel cap = new JLabel(caption);
         cap.setFont(cap.getFont().deriveFont(Font.BOLD, 10f));
@@ -235,11 +245,11 @@ public class BidderPanel extends JPanel {
 
     private void rebuildFilterBar(boolean compact) {
         filterPanel.removeAll();
-        stylePrimaryButton(searchButton);
-        styleOutlineButton(resetFilterButton);
-        styleOutlineButton(refreshButton);
-        styleOutlineButton(editButton);
-        styleDangerButton(deleteButton);
+        Modul34UiStyle.stylePrimaryButton(searchButton);
+        Modul34UiStyle.styleOutlineButton(resetFilterButton);
+        Modul34UiStyle.styleOutlineButton(refreshButton);
+        Modul34UiStyle.styleOutlineButton(editButton);
+        Modul34UiStyle.styleDangerButton(deleteButton);
 
         JLabel searchLbl = new JLabel("Cari Bidder:");
         searchLbl.setLabelFor(searchField);
@@ -284,35 +294,21 @@ public class BidderPanel extends JPanel {
     }
 
     private void styleModernTable() {
-        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        table.setRowHeight(38);
-        table.setShowHorizontalLines(true);
-        table.setShowVerticalLines(false);
-        table.setGridColor(ModernColors.BORDER_LIGHT);
-        table.setBackground(Color.WHITE);
-        table.getTableHeader().setFont(table.getTableHeader().getFont().deriveFont(Font.BOLD, 11f));
-        table.getTableHeader().setForeground(ModernColors.TEXT_MUTED);
-        table.getTableHeader().setBackground(ALT_ROW_BG);
-        table.setFillsViewportHeight(true);
-
-        DefaultTableCellRenderer stripedText = new StripedRenderer(SwingConstants.LEFT, false, false);
-        DefaultTableCellRenderer stripedId = new StripedRenderer(SwingConstants.LEFT, true, true);
-        DefaultTableCellRenderer stripedMoney = new StripedRenderer(SwingConstants.RIGHT, true, false);
-
+        Modul34UiStyle.styleBaseTable(table, 38);
         table.getColumnModel().getColumn(0).setPreferredWidth(90);
-        table.getColumnModel().getColumn(0).setCellRenderer(stripedId);
+        table.getColumnModel().getColumn(0).setCellRenderer(new StripedRenderer(SwingConstants.LEFT, true, true));
         table.getColumnModel().getColumn(1).setPreferredWidth(190);
         table.getColumnModel().getColumn(1).setCellRenderer(new StripedBoldRenderer());
         table.getColumnModel().getColumn(2).setPreferredWidth(230);
-        table.getColumnModel().getColumn(2).setCellRenderer(stripedText);
+        table.getColumnModel().getColumn(2).setCellRenderer(new StripedRenderer(SwingConstants.LEFT, false, false));
         table.getColumnModel().getColumn(3).setPreferredWidth(145);
-        table.getColumnModel().getColumn(3).setCellRenderer(stripedMoney);
+        table.getColumnModel().getColumn(3).setCellRenderer(new StripedRenderer(SwingConstants.RIGHT, true, false));
         table.getColumnModel().getColumn(4).setPreferredWidth(145);
-        table.getColumnModel().getColumn(4).setCellRenderer(stripedMoney);
+        table.getColumnModel().getColumn(4).setCellRenderer(new StripedRenderer(SwingConstants.RIGHT, true, false));
         table.getColumnModel().getColumn(5).setPreferredWidth(100);
-        table.getColumnModel().getColumn(5).setCellRenderer(new Modul34BadgeRenderer());
+        table.getColumnModel().getColumn(5).setCellRenderer(new BadgeRenderer());
         table.getColumnModel().getColumn(6).setPreferredWidth(115);
-        table.getColumnModel().getColumn(6).setCellRenderer(new Modul34BadgeRenderer());
+        table.getColumnModel().getColumn(6).setCellRenderer(new BadgeRenderer());
     }
 
     public void applyResponsiveLayout(int containerWidth) {
@@ -331,8 +327,7 @@ public class BidderPanel extends JPanel {
         prevPageBtn.setEnabled(page > 1);
         nextPageBtn.setEnabled(page < totalPages);
         lastPageBtn.setEnabled(page < totalPages);
-        boolean empty = bidders == null || bidders.isEmpty();
-        emptyStateLabel.setVisible(empty);
+        emptyStateLabel.setVisible(bidders == null || bidders.isEmpty());
     }
 
     public void updateActiveSession(Bidder bidder) {
@@ -395,360 +390,19 @@ public class BidderPanel extends JPanel {
 
     public Bidder getSelectedBidder() {
         int row = table.getSelectedRow();
-        if (row < 0) return null;
-        return tableModel.getRow(row);
-    }
-
-    // -------------------------------------------------------------------------
-    // Modal Dialogs (Login & Create/Edit Bidder)
-    // -------------------------------------------------------------------------
-
-    public static class LoginCredentials {
-        public final long bidderId;
-        public final String email;
-        public final String password;
-
-        public LoginCredentials(long bidderId, String email, String password) {
-            this.bidderId = bidderId;
-            this.email = email;
-            this.password = password;
-        }
+        return row >= 0 ? tableModel.getRow(row) : null;
     }
 
     public LoginCredentials showLoginDialog() {
-        Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
-        JDialog dialog = new JDialog(owner, "Login Sesi ALOSAURUS (Go Auth API)", true);
-        dialog.getContentPane().setBackground(ModernColors.CANVAS_BG);
-        dialog.setLayout(new MigLayout("fill, insets 20", "[right]12[grow, fill]", "[]8[]8[]14[]"));
-
-        JTextField idField = new JTextField(20);
-        JTextField emailField = new JTextField(20);
-        JPasswordField passField = new JPasswordField(20);
-        idField.putClientProperty("JTextField.placeholderText", "contoh: 500005");
-        emailField.putClientProperty("JTextField.placeholderText", "user@example.com");
-        idField.getAccessibleContext().setAccessibleName("Bidder ID");
-        emailField.getAccessibleContext().setAccessibleName("Email");
-        passField.getAccessibleContext().setAccessibleName("Password");
-
-        JLabel info = new JLabel("Ketiga field (bidderId, email, password) wajib diisi sesuai kontrak POST /api/v1/auth/login.");
-        info.setFont(info.getFont().deriveFont(Font.PLAIN, 11.5f));
-        info.setForeground(ModernColors.TEXT_MUTED);
-        dialog.add(info, "span 2, wrap, gapbottom 6");
-
-        JLabel idLbl = new JLabel("Bidder ID *");
-        idLbl.setLabelFor(idField);
-        JLabel emailLbl = new JLabel("Email *");
-        emailLbl.setLabelFor(emailField);
-        JLabel passLbl = new JLabel("Password *");
-        passLbl.setLabelFor(passField);
-
-        dialog.add(idLbl);
-        dialog.add(idField, "wrap");
-        dialog.add(emailLbl);
-        dialog.add(emailField, "wrap");
-        dialog.add(passLbl);
-        dialog.add(passField, "wrap");
-
-        final LoginCredentials[] result = { null };
-        JButton cancelBtn = new JButton("Batal");
-        JButton submitBtn = new JButton("Login");
-        styleOutlineButton(cancelBtn);
-        stylePrimaryButton(submitBtn);
-
-        cancelBtn.addActionListener(e -> dialog.dispose());
-        submitBtn.addActionListener(e -> {
-            String rawId = idField.getText().trim();
-            String email = emailField.getText().trim();
-            char[] passChars = passField.getPassword();
-            String password = new String(passChars);
-            Arrays.fill(passChars, '\0');
-            if (rawId.isEmpty() || email.isEmpty() || password.isEmpty()) {
-                JOptionPane.showMessageDialog(dialog,
-                        "Bidder ID, email, dan password wajib diisi lengkap.",
-                        "Validasi Login", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            try {
-                long bidderId = Long.parseLong(rawId);
-                if (bidderId <= 0 || bidderId > Integer.MAX_VALUE) {
-                    throw new NumberFormatException();
-                }
-                result[0] = new LoginCredentials(bidderId, email, password);
-                passField.setText("");
-                dialog.dispose();
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog,
-                        "Bidder ID harus berupa bilangan bulat antara 1 dan " + Integer.MAX_VALUE + ".",
-                        "Validasi Login", JOptionPane.WARNING_MESSAGE);
-            }
-        });
-
-        JPanel btnRow = new JPanel(new MigLayout("insets 0", "[]8[]"));
-        btnRow.setOpaque(false);
-        btnRow.add(cancelBtn, "h 34!");
-        btnRow.add(submitBtn, "h 34!");
-        dialog.add(btnRow, "span 2, right");
-
-        dialog.getRootPane().setDefaultButton(submitBtn);
-        dialog.getRootPane().registerKeyboardAction(
-                e -> dialog.dispose(),
-                KeyStroke.getKeyStroke("ESCAPE"),
-                JComponent.WHEN_IN_FOCUSED_WINDOW);
-
-        dialog.pack();
-        dialog.setMinimumSize(new Dimension(460, 230));
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
-        return result[0];
-    }
-
-    public static class BidderFormResult {
-        public final Bidder bidder;
-        public final String password;
-
-        public BidderFormResult(Bidder bidder, String password) {
-            this.bidder = bidder;
-            this.password = password;
-        }
+        return Modul34Dialogs.showLoginDialog(this);
     }
 
     public BidderFormResult showBidderFormDialog(Bidder existing) {
-        boolean isEdit = existing != null;
-        Frame owner = (Frame) SwingUtilities.getWindowAncestor(this);
-        JDialog dialog = new JDialog(owner, isEdit ? "Edit Data Bidder #" + existing.getIdBidder() : "Tambah Bidder Baru", true);
-        dialog.getContentPane().setBackground(ModernColors.CANVAS_BG);
-        dialog.setLayout(new MigLayout("fill, insets 20", "[right]12[grow, fill]"));
-
-        JTextField namaField = new JTextField(isEdit ? existing.getNamaBidder() : "", 22);
-        JTextField emailField = new JTextField(isEdit ? existing.getEmail() : "", 22);
-        JPasswordField passField = new JPasswordField(22);
-        JTextField saldoAvailField = new JTextField(isEdit ? String.valueOf(existing.getSaldoTersedia()) : "0", 16);
-        JTextField saldoHoldField = new JTextField(isEdit ? String.valueOf(existing.getSaldoTertahan()) : "0", 16);
-        JComboBox<String> statusCombo = new JComboBox<>(new String[] { "Aktif", "Nonaktif", "Dibekukan" });
-        JComboBox<String> roleCombo = new JComboBox<>(new String[] { "bidder", "operator", "admin" });
-
-        if (isEdit) {
-            statusCombo.setSelectedItem(existing.getStatusAkun());
-            roleCombo.setSelectedItem(existing.getRole());
-        }
-
-        JLabel namaLbl = new JLabel("Nama Bidder *");
-        namaLbl.setLabelFor(namaField);
-        JLabel emailFormLbl = new JLabel("Email *");
-        emailFormLbl.setLabelFor(emailField);
-        JLabel passFormLbl = new JLabel("Password *");
-        passFormLbl.setLabelFor(passField);
-        JLabel availLbl = new JLabel("Saldo Tersedia (Rp)");
-        availLbl.setLabelFor(saldoAvailField);
-        JLabel holdLbl = new JLabel("Saldo Tertahan (Rp)");
-        holdLbl.setLabelFor(saldoHoldField);
-        JLabel stLbl = new JLabel("Status Akun");
-        stLbl.setLabelFor(statusCombo);
-        JLabel rLbl = new JLabel("Role");
-        rLbl.setLabelFor(roleCombo);
-
-        dialog.add(namaLbl);
-        dialog.add(namaField, "wrap");
-        dialog.add(emailFormLbl);
-        dialog.add(emailField, "wrap");
-        if (!isEdit) {
-            dialog.add(passFormLbl);
-            dialog.add(passField, "wrap");
-        }
-        dialog.add(availLbl);
-        dialog.add(saldoAvailField, "wrap");
-        dialog.add(holdLbl);
-        dialog.add(saldoHoldField, "wrap");
-        dialog.add(stLbl);
-        dialog.add(statusCombo, "wrap");
-        dialog.add(rLbl);
-        dialog.add(roleCombo, "wrap");
-
-        final BidderFormResult[] out = { null };
-        JButton cancelBtn = new JButton("Batal");
-        JButton saveBtn = new JButton(isEdit ? "Simpan Perubahan" : "Simpan Bidder");
-        styleOutlineButton(cancelBtn);
-        stylePrimaryButton(saveBtn);
-
-        cancelBtn.addActionListener(e -> dialog.dispose());
-        saveBtn.addActionListener(e -> {
-            String nama = namaField.getText().trim();
-            String email = emailField.getText().trim();
-            char[] passChars = passField.getPassword();
-            String pass = new String(passChars);
-            Arrays.fill(passChars, '\0');
-            if (nama.isEmpty() || email.isEmpty() || (!isEdit && pass.isEmpty())) {
-                JOptionPane.showMessageDialog(dialog,
-                        "Nama, email" + (isEdit ? "" : ", dan password") + " wajib diisi.",
-                        "Validasi", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            try {
-                long avail = RupiahFormatter.parseStrict(saldoAvailField.getText());
-                long hold = RupiahFormatter.parseStrict(saldoHoldField.getText());
-                if (avail < 0 || hold < 0) {
-                    JOptionPane.showMessageDialog(dialog,
-                            "Saldo tidak boleh bernilai negatif.",
-                            "Validasi", JOptionPane.WARNING_MESSAGE);
-                    return;
-                }
-                Bidder target = isEdit
-                        ? new Bidder(existing.getIdBidder(), nama, email, avail, hold,
-                                (String) statusCombo.getSelectedItem(), (String) roleCombo.getSelectedItem())
-                        : new Bidder(0, nama, email, avail, hold,
-                                (String) statusCombo.getSelectedItem(), (String) roleCombo.getSelectedItem());
-                out[0] = new BidderFormResult(target, pass);
-                passField.setText("");
-                dialog.dispose();
-            } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(dialog,
-                        "Saldo harus berupa angka bulat IDR yang valid (tanpa desimal).",
-                        "Validasi Nominal", JOptionPane.WARNING_MESSAGE);
-            }
-        });
-
-        JPanel btnRow = new JPanel(new MigLayout("insets 0", "[]8[]"));
-        btnRow.setOpaque(false);
-        btnRow.add(cancelBtn, "h 34!");
-        btnRow.add(saveBtn, "h 34!");
-        dialog.add(btnRow, "span 2, right, gaptop 10");
-
-        dialog.getRootPane().setDefaultButton(saveBtn);
-        dialog.getRootPane().registerKeyboardAction(
-                e -> dialog.dispose(),
-                KeyStroke.getKeyStroke("ESCAPE"),
-                JComponent.WHEN_IN_FOCUSED_WINDOW);
-        dialog.pack();
-        dialog.setMinimumSize(new Dimension(480, 340));
-        dialog.setLocationRelativeTo(this);
-        dialog.setVisible(true);
-        return out[0];
-    }
-
-    // -------------------------------------------------------------------------
-    // Shared Styling Helpers (selaras Modul 1–2 tanpa mengubah view.ui.*)
-    // -------------------------------------------------------------------------
-
-    static void stylePrimaryButton(JButton btn) {
-        btn.setBackground(ModernColors.PRIMARY);
-        btn.setForeground(Color.WHITE);
-        btn.setFont(btn.getFont().deriveFont(Font.BOLD, 12.5f));
-        btn.putClientProperty("JButton.buttonType", "roundRect");
-    }
-
-    static void styleOutlineButton(JButton btn) {
-        btn.setBackground(Color.WHITE);
-        btn.setForeground(ModernColors.TEXT_DARK);
-        btn.setFont(btn.getFont().deriveFont(Font.PLAIN, 12f));
-        btn.putClientProperty("JButton.buttonType", "roundRect");
-    }
-
-    static void styleDangerButton(JButton btn) {
-        btn.setBackground(Color.WHITE);
-        btn.setForeground(ModernColors.BADGE_RED_FG);
-        btn.setFont(btn.getFont().deriveFont(Font.PLAIN, 12f));
-        btn.putClientProperty("JButton.buttonType", "roundRect");
-    }
-
-    static Color getBadgeBg(String value) {
-        String norm = value != null ? value.trim().toLowerCase() : "";
-        return switch (norm) {
-            case "aktif", "selesai", "lunas", "diserahkan", "terverifikasi", "disetujui" ->
-                ModernColors.BADGE_GREEN_BG;
-            case "berlangsung", "live", "terjadwal", "operator", "admin" ->
-                ModernColors.BADGE_TEAL_BG;
-            case "menunggu", "pending", "menunggu pembayaran", "diproses", "proses" ->
-                ModernColors.BADGE_AMBER_BG;
-            case "dibatalkan", "batal", "nonaktif", "dibekukan", "gagal", "ditolak", "expired" ->
-                ModernColors.BADGE_RED_BG;
-            case "bidder" ->
-                ModernColors.BADGE_BLUE_BG;
-            default ->
-                ModernColors.BADGE_SLATE_BG;
-        };
-    }
-
-    static Color getBadgeFg(String value) {
-        String norm = value != null ? value.trim().toLowerCase() : "";
-        return switch (norm) {
-            case "aktif", "selesai", "lunas", "diserahkan", "terverifikasi", "disetujui" ->
-                ModernColors.BADGE_GREEN_FG;
-            case "berlangsung", "live", "terjadwal", "operator", "admin" ->
-                ModernColors.BADGE_TEAL_FG;
-            case "menunggu", "pending", "menunggu pembayaran", "diproses", "proses" ->
-                ModernColors.BADGE_AMBER_FG;
-            case "dibatalkan", "batal", "nonaktif", "dibekukan", "gagal", "ditolak", "expired" ->
-                ModernColors.BADGE_RED_FG;
-            case "bidder" ->
-                ModernColors.BADGE_BLUE_FG;
-            default ->
-                ModernColors.BADGE_SLATE_FG;
-        };
-    }
-
-    static StatusBadge createBadge(String value) {
-        if (value == null || value.isBlank()) {
-            return new StatusBadge("-", ModernColors.BADGE_SLATE_BG, ModernColors.BADGE_SLATE_FG);
-        }
-        return new StatusBadge(value, getBadgeBg(value), getBadgeFg(value));
-    }
-
-    static final class Modul34BadgeRenderer implements TableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JPanel wrapper = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 5));
-            Color rowBg = (row % 2 == 1) ? ALT_ROW_BG : Color.WHITE;
-            wrapper.setBackground(isSelected ? table.getSelectionBackground() : rowBg);
-            wrapper.add(createBadge(value != null ? value.toString() : "-"));
-            return wrapper;
-        }
-    }
-
-    static final class StripedRenderer extends DefaultTableCellRenderer {
-        private final boolean mono;
-        private final boolean accentPrimary;
-
-        StripedRenderer(int align, boolean mono, boolean accentPrimary) {
-            this.mono = mono;
-            this.accentPrimary = accentPrimary;
-            setHorizontalAlignment(align);
-        }
-
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-            Color rowBg = (row % 2 == 1) ? ALT_ROW_BG : Color.WHITE;
-            lbl.setBackground(isSelected ? table.getSelectionBackground() : rowBg);
-            lbl.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-            if (mono) {
-                lbl.setFont(new Font(Font.MONOSPACED, accentPrimary ? Font.BOLD : Font.PLAIN, 12));
-            }
-            if (!isSelected) {
-                lbl.setForeground(accentPrimary ? ModernColors.PRIMARY : ModernColors.TEXT_DARK);
-            }
-            return lbl;
-        }
-    }
-
-    static final class StripedBoldRenderer extends DefaultTableCellRenderer {
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-            Color rowBg = (row % 2 == 1) ? ALT_ROW_BG : Color.WHITE;
-            lbl.setBackground(isSelected ? table.getSelectionBackground() : rowBg);
-            lbl.setFont(lbl.getFont().deriveFont(Font.BOLD, 12.5f));
-            lbl.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-            if (!isSelected) {
-                lbl.setForeground(ModernColors.TEXT_DARK);
-            }
-            return lbl;
-        }
+        return Modul34Dialogs.showBidderFormDialog(this, existing);
     }
 
     private static final class BidderTableModel extends AbstractTableModel {
+        private static final long serialVersionUID = 1L;
         private static final String[] COLS = {
                 "ID", "NAMA BIDDER", "EMAIL", "SALDO TERSEDIA", "SALDO TERTAHAN", "ROLE", "STATUS"
         };
@@ -782,10 +436,6 @@ public class BidderPanel extends JPanel {
             };
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Getters for BidderSesiController
-    // -------------------------------------------------------------------------
 
     public JButton getLoginButton() { return loginButton; }
     public JButton getAddButton() { return addButton; }

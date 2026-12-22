@@ -1,7 +1,6 @@
 package worker;
 
 import java.awt.Component;
-import java.net.ConnectException;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.CancellationException;
@@ -15,7 +14,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
 import api.Modul34ApiClient.ApiException;
-import config.Modul34Config;
+import service.Modul34ErrorTranslator;
 
 /**
  * Base SwingWorker anti-freeze untuk Modul 3 & Modul 4.
@@ -186,23 +185,6 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
         }
     }
 
-    private static boolean hasConnectException(Throwable error) {
-        Throwable cursor = error;
-        int depth = 0;
-        while (cursor != null && depth < 12) {
-            if (cursor instanceof ConnectException) {
-                return true;
-            }
-            String msg = cursor.getMessage();
-            if (msg != null && (msg.contains("Connection refused") || msg.contains("ConnectException"))) {
-                return true;
-            }
-            cursor = cursor.getCause();
-            depth++;
-        }
-        return false;
-    }
-
     public static void showIndonesianErrorDialog(Component parent, Throwable error) {
         if (error instanceof ApiException apiEx) {
             int msgType = switch (apiEx.getStatusCode()) {
@@ -212,10 +194,9 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
             JOptionPane.showMessageDialog(parent, apiEx.getMessage(), apiEx.getDialogTitle(), msgType);
             return;
         }
-        if (hasConnectException(error)) {
+        if (Modul34ErrorTranslator.isConnectionFailure(error)) {
             JOptionPane.showMessageDialog(parent,
-                    "Tidak dapat terhubung ke backend Go (" + Modul34Config.API_BASE_URL + ").\n"
-                            + "Pastikan server alosaurus-backend-go sedang berjalan.",
+                    Modul34ErrorTranslator.connectionFailureMessage(),
                     "Gagal Terhubung", JOptionPane.ERROR_MESSAGE);
             return;
         }
