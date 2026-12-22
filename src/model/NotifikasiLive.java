@@ -3,22 +3,22 @@ package model;
 import com.google.gson.annotations.SerializedName;
 
 public class NotifikasiLive {
-    @SerializedName("id_notifikasi")
+    @SerializedName(value = "id_notifikasi", alternate = { "id", "idNotifikasi" })
     private int idNotifikasi;
 
-    @SerializedName("jenis_event")
+    @SerializedName(value = "jenis_event", alternate = { "jenisEvent", "event", "type" })
     private String jenisEvent;
 
-    @SerializedName("pesan")
+    @SerializedName(value = "pesan", alternate = { "message" })
     private String pesan;
 
-    @SerializedName("target_bidder")
+    @SerializedName(value = "target_bidder", alternate = { "targetBidder", "id_bidder" })
     private Integer targetBidder;
 
-    @SerializedName("status_baca")
+    @SerializedName(value = "status_baca", alternate = { "statusBaca", "status" })
     private String statusBaca;
 
-    @SerializedName("waktu_kirim")
+    @SerializedName(value = "waktu_kirim", alternate = { "waktuKirim", "created_at" })
     private String waktuKirim;
 
     public NotifikasiLive() {}

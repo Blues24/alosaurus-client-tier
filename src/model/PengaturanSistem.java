@@ -3,19 +3,19 @@ package model;
 import com.google.gson.annotations.SerializedName;
 
 public class PengaturanSistem {
-    @SerializedName("id_pengaturan")
+    @SerializedName(value = "id_pengaturan", alternate = { "id", "idPengaturan" })
     private int idPengaturan;
 
-    @SerializedName("kunci")
+    @SerializedName(value = "kunci", alternate = { "key" })
     private String kunci;
 
-    @SerializedName("nilai")
+    @SerializedName(value = "nilai", alternate = { "value" })
     private String nilai;
 
-    @SerializedName("keterangan")
+    @SerializedName(value = "keterangan", alternate = { "deskripsi" })
     private String keterangan;
 
-    @SerializedName("diperbarui_pada")
+    @SerializedName(value = "diperbarui_pada", alternate = { "diperbaruiPada", "updated_at" })
     private String diperbaruiPada;
 
     public PengaturanSistem() {}

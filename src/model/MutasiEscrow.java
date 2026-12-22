@@ -3,31 +3,31 @@ package model;
 import com.google.gson.annotations.SerializedName;
 
 public class MutasiEscrow {
-    @SerializedName("id_mutasi")
+    @SerializedName(value = "id_mutasi", alternate = { "id", "idMutasi" })
     private int idMutasi;
 
-    @SerializedName("id_bidder")
+    @SerializedName(value = "id_bidder", alternate = { "idBidder", "bidder_id" })
     private int idBidder;
 
-    @SerializedName("jenis_mutasi")
+    @SerializedName(value = "jenis_mutasi", alternate = { "jenisMutasi", "jenis" })
     private String jenisMutasi;
 
     @SerializedName("nominal")
-    private double nominal;
+    private long nominal;
 
-    @SerializedName("saldo_akhir")
-    private double saldoAkhir;
+    @SerializedName(value = "saldo_akhir", alternate = { "saldoAkhir" })
+    private long saldoAkhir;
 
     @SerializedName("keterangan")
     private String keterangan;
 
-    @SerializedName("waktu_mutasi")
+    @SerializedName(value = "waktu_mutasi", alternate = { "waktuMutasi", "created_at" })
     private String waktuMutasi;
 
     public MutasiEscrow() {}
 
-    public MutasiEscrow(int idMutasi, int idBidder, String jenisMutasi, double nominal,
-                        double saldoAkhir, String keterangan, String waktuMutasi) {
+    public MutasiEscrow(int idMutasi, int idBidder, String jenisMutasi, long nominal,
+                        long saldoAkhir, String keterangan, String waktuMutasi) {
         this.idMutasi = idMutasi;
         this.idBidder = idBidder;
         this.jenisMutasi = jenisMutasi;
@@ -46,11 +46,11 @@ public class MutasiEscrow {
     public String getJenisMutasi() { return jenisMutasi; }
     public void setJenisMutasi(String jenisMutasi) { this.jenisMutasi = jenisMutasi; }
 
-    public double getNominal() { return nominal; }
-    public void setNominal(double nominal) { this.nominal = nominal; }
+    public long getNominal() { return nominal; }
+    public void setNominal(long nominal) { this.nominal = nominal; }
 
-    public double getSaldoAkhir() { return saldoAkhir; }
-    public void setSaldoAkhir(double saldoAkhir) { this.saldoAkhir = saldoAkhir; }
+    public long getSaldoAkhir() { return saldoAkhir; }
+    public void setSaldoAkhir(long saldoAkhir) { this.saldoAkhir = saldoAkhir; }
 
     public String getKeterangan() { return keterangan; }
     public void setKeterangan(String keterangan) { this.keterangan = keterangan; }
