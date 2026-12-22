@@ -85,10 +85,6 @@ public final class GsonFactory {
         return INPUT_WIB_FMT.format(instant);
     }
 
-    public static String toRfc3339(Instant instant) {
-        return instant == null ? null : instant.toString();
-    }
-
     private static final class InstantTypeAdapter extends TypeAdapter<Instant> {
         @Override
         public void write(JsonWriter out, Instant value) throws IOException {

@@ -36,7 +36,6 @@ public class Bidder {
     }
 
     public int getIdBidder() { return id_bidder; }
-    public long getId() { return id_bidder; }
     public String getNamaBidder() { return nama_bidder; }
     public String getEmail() { return email; }
     public long getSaldoTersedia() { return saldo_tersedia; }

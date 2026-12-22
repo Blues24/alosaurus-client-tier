@@ -6,6 +6,7 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import com.google.gson.JsonObject;
@@ -48,19 +49,21 @@ public class BidderSesiController {
     private int bidderLimit = Modul34Config.DEFAULT_PAGE_SIZE;
     private int bidderTotalPages = 1;
     private String lastBidderQueryKey = "";
+    private boolean suppressBidderFilterEvents = false;
     private BidderSesiWorker<?> activeBidderWorker;
 
     private int sesiPage = 1;
     private int sesiLimit = Modul34Config.DEFAULT_PAGE_SIZE;
     private int sesiTotalPages = 1;
     private String lastSesiQueryKey = "";
+    private boolean suppressSesiFilterEvents = false;
     private BidderSesiWorker<?> activeSesiWorker;
 
     private BidderSesiWorker<?> activeDetailWorker;
     private final AtomicLong detailRequestSeq = new AtomicLong(0);
     private SesiDetail currentDetail;
 
-    private Consumer<Bidder> onSessionChanged;
+    private final Consumer<Bidder> sessionListener;
     private Consumer<SesiLelang> onSettleRequested;
     private Runnable onAuctionSettledGlobal;
 
@@ -85,6 +88,14 @@ public class BidderSesiController {
         BidderSesiWorker.registerUnauthorizedHandler(bidderPanel, handle401);
         BidderSesiWorker.registerUnauthorizedHandler(sesiPanel, handle401);
 
+        this.sessionListener = bidder -> SwingUtilities.invokeLater(() -> {
+            if (bidder == null && wsListener != null) {
+                wsListener.setAuthCredentials(null, 0);
+            }
+            updateRoleBoundControls();
+        });
+        sessionService.addSessionListener(sessionListener);
+
         this.countdownTimer = new Timer(1000, e -> {
             if (!sesiPanel.isShowing()) {
                 return;
@@ -93,7 +104,10 @@ public class BidderSesiController {
                 sesiPanel.refreshCountdowns();
             }
             if (currentDetail != null) {
-                sesiPanel.updateDetailCountdown(currentDetail);
+                String st = currentDetail.getStatusSesi();
+                if (!"Selesai".equalsIgnoreCase(st) && !"Dibatalkan".equalsIgnoreCase(st)) {
+                    sesiPanel.updateDetailCountdown(currentDetail);
+                }
             }
         });
         this.countdownTimer.start();
@@ -101,10 +115,6 @@ public class BidderSesiController {
         wireBidderEvents();
         wireSesiEvents();
         updateRoleBoundControls();
-    }
-
-    public void setOnSessionChanged(Consumer<Bidder> callback) {
-        this.onSessionChanged = callback;
     }
 
     public void setOnSettleRequested(Consumer<SesiLelang> callback) {
@@ -143,7 +153,8 @@ public class BidderSesiController {
             @Override
             public void onBidPlaced(long sesiId, long hargaSaatIni, Long bidderId,
                                     Instant extendedUntil, JsonObject payload) {
-                applyBidPlaced(sesiId, hargaSaatIni, bidderId, extendedUntil);
+                String namaBidder = extractWinnerName(payload);
+                applyBidPlaced(sesiId, hargaSaatIni, bidderId, namaBidder, extendedUntil);
             }
         };
     }
@@ -164,6 +175,7 @@ public class BidderSesiController {
     /** Dipanggil saat frame/panel ditutup agar thread reconnect, worker, & timer berhenti bersih. */
     public void shutdown() {
         countdownTimer.stop();
+        sessionService.removeSessionListener(sessionListener);
         BidderSesiWorker.registerUnauthorizedHandler(bidderPanel, null);
         BidderSesiWorker.registerUnauthorizedHandler(sesiPanel, null);
         if (activeBidderWorker != null) activeBidderWorker.cancel(true);
@@ -174,11 +186,9 @@ public class BidderSesiController {
 
     /** Handler terpusat saat server mengembalikan HTTP 401. */
     public void handleUnauthorizedSession() {
-        sessionService.clearSession();
-        if (wsListener != null) {
-            wsListener.setAuthCredentials(null, 0);
+        if (sessionService.isAuthenticated() || sessionService.getActiveBidder() != null) {
+            sessionService.clearSession();
         }
-        updateRoleBoundControls();
     }
 
     private boolean requireOperatorRole(java.awt.Component parent) {
@@ -200,12 +210,27 @@ public class BidderSesiController {
         bidderPanel.getRefreshMeButton().addActionListener(e -> refreshProfileMe());
         bidderPanel.getSearchButton().addActionListener(e -> { bidderPage = 1; loadBidders(); });
         bidderPanel.getSearchField().addActionListener(e -> { bidderPage = 1; loadBidders(); });
-        bidderPanel.getStatusFilter().addActionListener(e -> { bidderPage = 1; loadBidders(); });
-        bidderPanel.getRoleFilter().addActionListener(e -> { bidderPage = 1; loadBidders(); });
+        bidderPanel.getStatusFilter().addActionListener(e -> {
+            if (!suppressBidderFilterEvents) {
+                bidderPage = 1;
+                loadBidders();
+            }
+        });
+        bidderPanel.getRoleFilter().addActionListener(e -> {
+            if (!suppressBidderFilterEvents) {
+                bidderPage = 1;
+                loadBidders();
+            }
+        });
         bidderPanel.getResetFilterButton().addActionListener(e -> {
-            bidderPanel.getSearchField().setText("");
-            bidderPanel.getStatusFilter().setSelectedIndex(0);
-            bidderPanel.getRoleFilter().setSelectedIndex(0);
+            suppressBidderFilterEvents = true;
+            try {
+                bidderPanel.getSearchField().setText("");
+                bidderPanel.getStatusFilter().setSelectedIndex(0);
+                bidderPanel.getRoleFilter().setSelectedIndex(0);
+            } finally {
+                suppressBidderFilterEvents = false;
+            }
             bidderPage = 1;
             loadBidders();
         });
@@ -278,12 +303,11 @@ public class BidderSesiController {
                     return res;
                 },
                 res -> {
-                    // Commit sesi secara atomik di EDT setelah token + profil lengkap tervalidasi.
+                    // Commit sesi secara atomik di EDT; listener AuthSessionService ikut menyegarkan UI.
                     sessionService.setSession(res.token, res.bidder);
                     if (wsListener != null) {
                         wsListener.setAuthCredentials(res.token, res.bidder.getIdBidder());
                     }
-                    updateRoleBoundControls();
                     loadActiveAuctions();
                     JOptionPane.showMessageDialog(bidderPanel,
                             "Login berhasil sebagai " + res.bidder.getNamaBidder()
@@ -310,7 +334,6 @@ public class BidderSesiController {
                 bidder -> {
                     if (bidder != null) {
                         sessionService.updateActiveBidder(bidder);
-                        updateRoleBoundControls();
                     }
                 });
     }
@@ -334,6 +357,7 @@ public class BidderSesiController {
                 "Data bidder siap",
                 () -> Modul34ApiClient.await(bidderApi.listBiddersAsync(reqPage, reqLimit, search, status, role)),
                 paged -> {
+                    bidderPage = paged.page;
                     bidderTotalPages = paged.totalPages;
                     bidderPanel.setBidders(paged.items, paged.totalRecords, paged.page, paged.totalPages);
                     bidderPanel.setEmptyMessage(paged.items.isEmpty()
@@ -435,10 +459,20 @@ public class BidderSesiController {
         sesiPanel.getLoadLiveButton().addActionListener(e -> loadActiveAuctions());
         sesiPanel.getSearchButton().addActionListener(e -> { sesiPage = 1; loadSesiPaginated(); });
         sesiPanel.getSearchField().addActionListener(e -> { sesiPage = 1; loadSesiPaginated(); });
-        sesiPanel.getStatusFilter().addActionListener(e -> { sesiPage = 1; loadSesiPaginated(); });
+        sesiPanel.getStatusFilter().addActionListener(e -> {
+            if (!suppressSesiFilterEvents) {
+                sesiPage = 1;
+                loadSesiPaginated();
+            }
+        });
         sesiPanel.getResetFilterButton().addActionListener(e -> {
-            sesiPanel.getSearchField().setText("");
-            sesiPanel.getStatusFilter().setSelectedIndex(0);
+            suppressSesiFilterEvents = true;
+            try {
+                sesiPanel.getSearchField().setText("");
+                sesiPanel.getStatusFilter().setSelectedIndex(0);
+            } finally {
+                suppressSesiFilterEvents = false;
+            }
             sesiPage = 1;
             loadSesiPaginated();
         });
@@ -527,6 +561,7 @@ public class BidderSesiController {
                 "Sesi aktif termuat",
                 () -> Modul34ApiClient.await(sesiApi.getActiveAuctionsAsync()),
                 list -> {
+                    sesiPage = 1;
                     sesiTotalPages = 1;
                     sesiPanel.setSessions(list, list.size(), 1, 1);
                     if (!list.isEmpty()) {
@@ -554,6 +589,7 @@ public class BidderSesiController {
                 "Sesi lelang siap",
                 () -> Modul34ApiClient.await(sesiApi.listSesiLelangAsync(reqPage, reqLimit, search, status)),
                 (PagedList<SesiLelang> paged) -> {
+                    sesiPage = paged.page;
                     sesiTotalPages = paged.totalPages;
                     sesiPanel.setSessions(paged.items, paged.totalRecords, paged.page, paged.totalPages);
                 },
@@ -704,6 +740,11 @@ public class BidderSesiController {
     }
 
     public void applyBidPlaced(long sesiId, long hargaSaatIni, Long bidderId, Instant extendedUntil) {
+        applyBidPlaced(sesiId, hargaSaatIni, bidderId, null, extendedUntil);
+    }
+
+    public void applyBidPlaced(long sesiId, long hargaSaatIni, Long bidderId,
+                               String namaBidder, Instant extendedUntil) {
         if (sesiId <= 0) return;
         List<SesiLelang> rows = sesiPanel.getCurrentRows();
         for (int i = 0; i < rows.size(); i++) {
@@ -719,10 +760,31 @@ public class BidderSesiController {
         }
         if (currentDetail != null && currentDetail.getSesiId() == sesiId) {
             if (hargaSaatIni > 0) currentDetail.setHargaSaatIni(hargaSaatIni);
-            if (bidderId != null && bidderId > 0) currentDetail.setIdPemenangSementara(bidderId);
+            boolean winnerChanged = bidderId != null && bidderId > 0
+                    && !bidderId.equals(currentDetail.getIdPemenangSementara());
+            if (bidderId != null && bidderId > 0) {
+                currentDetail.setIdPemenangSementara(bidderId);
+            }
+            if (namaBidder != null && !namaBidder.isBlank()) {
+                currentDetail.setNamaPemenang(namaBidder.trim());
+            } else if (winnerChanged) {
+                // Hindari menampilkan nama pemenang lama saat pemenang sementara berpindah.
+                currentDetail.setNamaPemenang(null);
+            }
+            currentDetail.incrementJumlahBid();
             currentDetail.setExtendedUntilIfNonNull(extendedUntil);
             sesiPanel.showDetail(currentDetail);
         }
+    }
+
+    private static String extractWinnerName(JsonObject payload) {
+        if (payload == null) return null;
+        for (String key : new String[] { "nama_bidder", "nama_pemenang", "bidder", "name" }) {
+            if (payload.has(key) && !payload.get(key).isJsonNull() && payload.get(key).isJsonPrimitive()) {
+                return payload.get(key).getAsString();
+            }
+        }
+        return null;
     }
 
     public void updateRoleBoundControls() {
@@ -731,8 +793,5 @@ public class BidderSesiController {
         bidderPanel.updateActiveSession(active);
         bidderPanel.setOperatorControlsEnabled(isOpOrAdmin);
         sesiPanel.setOperatorControlsEnabled(isOpOrAdmin);
-        if (onSessionChanged != null) {
-            onSessionChanged.accept(active);
-        }
     }
 }

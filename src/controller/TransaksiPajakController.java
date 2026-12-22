@@ -1,8 +1,10 @@
 package controller;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 
@@ -18,10 +20,10 @@ import model.SesiLelang;
 import model.TransaksiEscrow;
 import service.AuthSessionService;
 import service.FeeCalculationService;
+import service.FeeCalculationService.FeeBreakdown;
 import util.RupiahFormatter;
 import view.TransaksiPajakPanel;
 import worker.BidderSesiWorker;
-import worker.TransaksiEscrowWorker;
 
 /**
  * Controller Modul 4: mengorkestrasi Pajak, Metode Pembayaran, Kalkulator Fee/Pajak,
@@ -37,35 +39,10 @@ public class TransaksiPajakController {
     private int escrowLimit = Modul34Config.DEFAULT_PAGE_SIZE;
     private int escrowTotalPages = 1;
     private String lastEscrowQueryKey = "";
-    private TransaksiEscrowWorker<?> activeEscrowWorker;
+    private BidderSesiWorker<?> activeEscrowWorker;
 
+    private final Consumer<Bidder> sessionListener;
     private Runnable onSettledSuccess;
-    private Runnable onUnauthorized;
-
-    /** Hasil kalkulasi biaya & pajak menggunakan aritmetika long murni. */
-    public static final class FeeBreakdown {
-        public final long hargaTerbentuk;
-        public final long biayaAplikasi;
-        public final String dasarPengenaan;
-        public final long objekPajak;
-        public final long nominalPajak;
-        public final long biayaLayananTetap;
-        public final long totalBayarBidder;
-        public final long danaBersihSeller;
-
-        public FeeBreakdown(long hargaTerbentuk, long biayaAplikasi, String dasarPengenaan,
-                            long objekPajak, long nominalPajak, long biayaLayananTetap,
-                            long totalBayarBidder, long danaBersihSeller) {
-            this.hargaTerbentuk = hargaTerbentuk;
-            this.biayaAplikasi = biayaAplikasi;
-            this.dasarPengenaan = dasarPengenaan;
-            this.objekPajak = objekPajak;
-            this.nominalPajak = nominalPajak;
-            this.biayaLayananTetap = biayaLayananTetap;
-            this.totalBayarBidder = totalBayarBidder;
-            this.danaBersihSeller = danaBersihSeller;
-        }
-    }
 
     public TransaksiPajakController(TransaksiPajakPanel panel, Modul34ApiClient apiClient) {
         this(panel, apiClient.getSessionService(), apiClient);
@@ -79,6 +56,8 @@ public class TransaksiPajakController {
         this.sessionService = sessionService;
         this.transaksiApi = transaksiApi;
 
+        this.sessionListener = bidder -> SwingUtilities.invokeLater(() -> setActiveBidder(bidder));
+        sessionService.addSessionListener(sessionListener);
         BidderSesiWorker.registerUnauthorizedHandler(panel, this::handleUnauthorizedSession);
         wireEvents();
         setActiveBidder(sessionService.getActiveBidder());
@@ -89,12 +68,9 @@ public class TransaksiPajakController {
         this.onSettledSuccess = callback;
     }
 
-    public void setOnUnauthorized(Runnable callback) {
-        this.onUnauthorized = callback;
-    }
-
-    /** Membatalkan worker aktif & melepas handler 401 saat panel/frame ditutup. */
+    /** Membatalkan worker aktif & melepas handler 401/sesi saat panel/frame ditutup. */
     public void shutdown() {
+        sessionService.removeSessionListener(sessionListener);
         BidderSesiWorker.registerUnauthorizedHandler(panel, null);
         if (activeEscrowWorker != null) {
             activeEscrowWorker.cancel(true);
@@ -102,24 +78,9 @@ public class TransaksiPajakController {
     }
 
     private void handleUnauthorizedSession() {
-        sessionService.clearSession();
-        setActiveBidder(null);
-        if (onUnauthorized != null) {
-            onUnauthorized.run();
+        if (sessionService.isAuthenticated() || sessionService.getActiveBidder() != null) {
+            sessionService.clearSession();
         }
-    }
-
-    /**
-     * Delegasi backwards-compatible ke {@link FeeCalculationService#computeFees}.
-     */
-    public static FeeBreakdown computeFees(long hargaTerbentuk, double platformFeePct,
-                                           String dasarPengenaan, double persentaseTarif,
-                                           long biayaLayananTetap) {
-        FeeCalculationService.FeeBreakdown fb = FeeCalculationService.computeFees(
-                hargaTerbentuk, platformFeePct, dasarPengenaan, persentaseTarif, biayaLayananTetap);
-        return new FeeBreakdown(fb.hargaTerbentuk, fb.biayaAplikasi, fb.dasarPengenaan,
-                fb.objekPajak, fb.nominalPajak, fb.biayaLayananTetap,
-                fb.totalBayarBidder, fb.danaBersihSeller);
     }
 
     public void setActiveBidder(Bidder bidder) {
@@ -259,7 +220,7 @@ public class TransaksiPajakController {
             JenisPajak jp = (JenisPajak) panel.getPajakCombo().getSelectedItem();
             MetodePembayaran mp = (MetodePembayaran) panel.getMetodeCombo().getSelectedItem();
 
-            FeeBreakdown fb = computeFees(
+            FeeBreakdown fb = FeeCalculationService.computeFees(
                     harga,
                     pct,
                     jp != null ? jp.getDasarPengenaan() : "harga_terbentuk",
@@ -281,7 +242,7 @@ public class TransaksiPajakController {
             JenisPajak jp = (JenisPajak) panel.getPajakCombo().getSelectedItem();
             MetodePembayaran mp = (MetodePembayaran) panel.getMetodeCombo().getSelectedItem();
 
-            FeeBreakdown fb = computeFees(
+            FeeBreakdown fb = FeeCalculationService.computeFees(
                     harga,
                     pct,
                     jp != null ? jp.getDasarPengenaan() : "harga_terbentuk",
@@ -344,7 +305,7 @@ public class TransaksiPajakController {
         String catatan = panel.getCatatanField().getText();
 
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel,
                 panel.getProgressBar(),
                 "Memfinalisasi sesi #" + sesiId + "...",
@@ -400,7 +361,7 @@ public class TransaksiPajakController {
 
     public void inspectEscrowById(long escrowId) {
         if (!requireOperatorRole()) return;
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel,
                 panel.getProgressBar(),
                 "Mengambil escrow #" + escrowId + "...",
@@ -424,13 +385,14 @@ public class TransaksiPajakController {
         int reqPage = escrowPage;
         int reqLimit = escrowLimit;
 
-        activeEscrowWorker = TransaksiEscrowWorker.run(
+        activeEscrowWorker = BidderSesiWorker.run(
                 panel,
                 panel.getProgressBar(),
                 "Memuat riwayat escrow (hal " + reqPage + ")...",
                 "Riwayat escrow siap",
                 () -> Modul34ApiClient.await(transaksiApi.listEscrowAsync(reqPage, reqLimit, search, status)),
                 (PagedList<TransaksiEscrow> paged) -> {
+                    escrowPage = paged.page;
                     escrowTotalPages = paged.totalPages;
                     panel.setEscrowPage(paged.items, paged.totalRecords, paged.page, paged.totalPages);
                 },
@@ -448,7 +410,7 @@ public class TransaksiPajakController {
     // -------------------------------------------------------------------------
 
     public void loadJenisPajak() {
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel,
                 panel.getProgressBar(),
                 "Memuat jenis pajak...",
@@ -472,7 +434,7 @@ public class TransaksiPajakController {
         JenisPajak jp = panel.showPajakFormDialog(null);
         if (jp == null) return;
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel, panel.getProgressBar(),
                 "Menyimpan jenis pajak...", "Jenis pajak tersimpan",
                 () -> Modul34ApiClient.await(transaksiApi.createJenisPajakAsync(jp)),
@@ -491,7 +453,7 @@ public class TransaksiPajakController {
         JenisPajak updated = panel.showPajakFormDialog(selected);
         if (updated == null) return;
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel, panel.getProgressBar(),
                 "Memperbarui jenis pajak...", "Jenis pajak diperbarui",
                 () -> Modul34ApiClient.await(transaksiApi.updateJenisPajakAsync(updated)),
@@ -512,7 +474,7 @@ public class TransaksiPajakController {
                 "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (ok != JOptionPane.YES_OPTION) return;
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel, panel.getProgressBar(),
                 "Menghapus jenis pajak...", "Jenis pajak dihapus",
                 () -> {
@@ -525,7 +487,7 @@ public class TransaksiPajakController {
     }
 
     public void loadMetodePembayaran() {
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel,
                 panel.getProgressBar(),
                 "Memuat metode pembayaran...",
@@ -549,7 +511,7 @@ public class TransaksiPajakController {
         MetodePembayaran mp = panel.showMetodeFormDialog(null);
         if (mp == null) return;
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel, panel.getProgressBar(),
                 "Menyimpan metode pembayaran...", "Metode tersimpan",
                 () -> Modul34ApiClient.await(transaksiApi.createMetodePembayaranAsync(mp)),
@@ -568,7 +530,7 @@ public class TransaksiPajakController {
         MetodePembayaran updated = panel.showMetodeFormDialog(selected);
         if (updated == null) return;
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel, panel.getProgressBar(),
                 "Memperbarui metode pembayaran...", "Metode diperbarui",
                 () -> Modul34ApiClient.await(transaksiApi.updateMetodePembayaranAsync(updated)),
@@ -589,7 +551,7 @@ public class TransaksiPajakController {
                 "Konfirmasi Hapus", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
         if (ok != JOptionPane.YES_OPTION) return;
         panel.setMutationBusy(true);
-        TransaksiEscrowWorker.run(
+        BidderSesiWorker.run(
                 panel, panel.getProgressBar(),
                 "Menghapus metode pembayaran...", "Metode dihapus",
                 () -> {

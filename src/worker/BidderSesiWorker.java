@@ -32,11 +32,13 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
 
     private final Component parent;
     private final JProgressBar progressBar;
+    private final String loadingMessage;
     private final String successMessage;
     private final AsyncTask<T> task;
     private final Consumer<T> onSuccess;
     private final Consumer<Throwable> onError;
     private final Runnable onFinished;
+    private final AtomicBoolean progressAcquired = new AtomicBoolean(false);
     private final AtomicBoolean progressReleased = new AtomicBoolean(false);
 
     public BidderSesiWorker(Component parent, JProgressBar progressBar, String loadingMessage,
@@ -55,13 +57,12 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
                             Consumer<Throwable> onError, Runnable onFinished) {
         this.parent = parent;
         this.progressBar = progressBar;
+        this.loadingMessage = loadingMessage != null ? loadingMessage : "Memuat data...";
         this.successMessage = successMessage;
         this.task = task;
         this.onSuccess = onSuccess;
         this.onError = onError;
         this.onFinished = onFinished;
-
-        acquireProgress(loadingMessage != null ? loadingMessage : "Memuat data...");
     }
 
     /** Mendaftarkan handler 401 (sesi berakhir) per panel agar tidak saling menimpa. */
@@ -95,12 +96,13 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
                                               Consumer<Throwable> onError, Runnable onFinished) {
         BidderSesiWorker<R> worker = new BidderSesiWorker<>(
                 parent, progressBar, loadingMessage, successMessage, task, onSuccess, onError, onFinished);
+        worker.acquireProgress();
         worker.execute();
         return worker;
     }
 
-    private void acquireProgress(String loadingMessage) {
-        if (progressBar == null) return;
+    private void acquireProgress() {
+        if (progressBar == null || !progressAcquired.compareAndSet(false, true)) return;
         Runnable startUi = () -> {
             int active;
             synchronized (IN_FLIGHT_COUNTERS) {
@@ -121,7 +123,7 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
     }
 
     private void releaseProgress(String idleStatus) {
-        if (progressBar == null || !progressReleased.compareAndSet(false, true)) {
+        if (progressBar == null || !progressAcquired.get() || !progressReleased.compareAndSet(false, true)) {
             return;
         }
         int remaining;
@@ -131,9 +133,7 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
         }
         if (remaining == 0) {
             progressBar.setIndeterminate(false);
-            if (idleStatus != null) {
-                progressBar.setString(idleStatus);
-            }
+            progressBar.setString(idleStatus != null ? idleStatus : "Siap");
         }
     }
 
@@ -146,7 +146,7 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
     protected void done() {
         try {
             if (isCancelled()) {
-                releaseProgress(null);
+                releaseProgress("Dibatalkan");
                 return;
             }
             T result = get();
@@ -155,9 +155,13 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
                 onSuccess.accept(result);
             }
         } catch (CancellationException ignored) {
-            releaseProgress(null);
+            releaseProgress("Dibatalkan");
         } catch (Exception ex) {
             Throwable root = ex.getCause() != null ? ex.getCause() : ex;
+            if (root instanceof CancellationException) {
+                releaseProgress("Dibatalkan");
+                return;
+            }
             releaseProgress("Gagal memuat data");
             if (root instanceof ApiException apiEx && apiEx.getStatusCode() == 401) {
                 notifyUnauthorized(parent);

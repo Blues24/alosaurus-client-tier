@@ -73,7 +73,6 @@ public class SesiDetail {
     public void setSesiId(long sesiId) { this.sesiId = sesiId; }
 
     public long getIdKurasiLot() { return id_kurasi_lot; }
-    public void setIdKurasiLot(long idKurasiLot) { this.id_kurasi_lot = idKurasiLot; }
 
     public long getIdItem() { return id_item; }
     public String getKodeItem() { return kode_item; }
@@ -84,10 +83,7 @@ public class SesiDetail {
     public String getNamaRarity() { return nama_rarity; }
 
     public Instant getWaktuMulai() { return waktu_mulai; }
-    public void setWaktuMulai(Instant waktuMulai) { this.waktu_mulai = waktuMulai; }
-
     public Instant getWaktuSelesai() { return waktu_selesai; }
-    public void setWaktuSelesai(Instant waktuSelesai) { this.waktu_selesai = waktuSelesai; }
 
     public Instant getExtendedUntil() { return extended_until; }
     public void setExtendedUntilIfNonNull(Instant candidate) {
@@ -101,10 +97,7 @@ public class SesiDetail {
     }
 
     public long getHargaAwal() { return harga_awal; }
-    public void setHargaAwal(long hargaAwal) { this.harga_awal = hargaAwal; }
-
     public long getKelipatanBid() { return kelipatan_bid; }
-    public void setKelipatanBid(long kelipatanBid) { this.kelipatan_bid = kelipatanBid; }
 
     public long getHargaSaatIni() { return harga_saat_ini; }
     public void setHargaSaatIni(long hargaSaatIni) { this.harga_saat_ini = hargaSaatIni; }
@@ -113,7 +106,10 @@ public class SesiDetail {
     public void setIdPemenangSementara(Long idPemenangSementara) { this.id_pemenang_sementara = idPemenangSementara; }
 
     public String getNamaPemenang() { return nama_pemenang; }
+    public void setNamaPemenang(String namaPemenang) { this.nama_pemenang = namaPemenang; }
+
     public int getJumlahBid() { return jumlah_bid; }
+    public void incrementJumlahBid() { this.jumlah_bid++; }
 
     public String getStatusSesi() { return status_sesi != null ? status_sesi : "Terjadwal"; }
     public void setStatusSesi(String statusSesi) { this.status_sesi = statusSesi; }

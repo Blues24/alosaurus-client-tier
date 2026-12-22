@@ -83,9 +83,25 @@ public class Modul34WsListener extends WebSocketClient {
     }
 
     public void setAuthCredentials(String token, long userId) {
+        String previousToken = this.authToken;
         this.authToken = token;
         this.authUserId = userId;
-        if (!shuttingDown && isOpen() && token != null && !token.isBlank()) {
+        if (shuttingDown || executor.isShutdown()) {
+            return;
+        }
+        if (token == null || token.isBlank()) {
+            // Saat 401/logout dan sebelumnya terautentikasi, tutup socket agar sesi WS server ikut dicabut.
+            if (previousToken != null && !previousToken.isBlank() && isOpen()) {
+                executor.execute(() -> {
+                    try {
+                        close();
+                    } catch (Exception ignored) {
+                    }
+                });
+            }
+            return;
+        }
+        if (isOpen()) {
             // Kirim di worker latar agar tidak pernah memblokir EDT.
             executor.execute(this::sendLoginFrame);
         }

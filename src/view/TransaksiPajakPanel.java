@@ -590,13 +590,11 @@ public class TransaksiPajakPanel extends JPanel {
         deleteMetodeBtn.setEnabled(enabled);
 
         if (operatorAllowed) {
-            roleBadge.updateBadge("• Role: Operator/Admin", ModernColors.BADGE_TEAL_BG, ModernColors.BADGE_TEAL_FG);
             settleRoleNotice.setText("Akses Operator/Admin aktif — dapat memfinalisasi sesi, kelola master & inspeksi escrow.");
             settleRoleNotice.setForeground(ModernColors.BADGE_TEAL_FG);
             settleBtn.setToolTipText(mutationBusy ? "Sedang memproses..." : "Finalisasi sesi ke transaksi_escrow (idempotent)");
             lookupEscrowBtn.setToolTipText("Ambil detail satu record transaksi_escrow berdasarkan ID");
         } else {
-            roleBadge.updateBadge("• Role: Terbatas (Non-Op)", ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
             settleRoleNotice.setText("Role operator/admin diperlukan untuk finalisasi sesi, CRUD master & inspeksi escrow.");
             settleRoleNotice.setForeground(ModernColors.TEXT_MUTED);
             String tip = "Khusus operator atau admin";

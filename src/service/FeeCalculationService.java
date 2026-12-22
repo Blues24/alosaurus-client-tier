@@ -38,7 +38,7 @@ public final class FeeCalculationService {
         }
     }
 
-    public FeeCalculationService() {}
+    private FeeCalculationService() {}
 
     /**
      * Mereplikasi logika ComputeFees backend Go secara presisi menggunakan BigDecimal sementara

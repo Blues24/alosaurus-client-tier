@@ -34,10 +34,6 @@ public final class RupiahFormatter {
         return "Rp " + INTEGER_FMT.get().format(amount);
     }
 
-    public static String formatOrDash(Long amount) {
-        return amount == null ? "-" : format(amount);
-    }
-
     public static String formatPlain(long amount) {
         return INTEGER_FMT.get().format(amount);
     }
@@ -75,7 +71,7 @@ public final class RupiahFormatter {
         if (trimmed.contains(",")) {
             throw new NumberFormatException("Nominal IDR harus bilangan bulat tanpa desimal");
         }
-        String withoutSpaces = trimmed.replace(" ", "").replace("_", "");
+        String withoutSpaces = trimmed.replace(" ", "");
         if (!VALID_IDR_PATTERN.matcher(withoutSpaces).matches()) {
             throw new NumberFormatException("Format nominal IDR tidak valid (gunakan angka bulat atau pemisah ribuan 3 digit)");
         }

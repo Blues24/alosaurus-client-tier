@@ -62,8 +62,10 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
             normalized = normalized.substring(0, normalized.length() - 1);
         }
         URI parsed = URI.create(normalized);
-        if (parsed.getScheme() == null || parsed.getHost() == null) {
-            throw new IllegalArgumentException("API base URL tidak valid: " + normalized);
+        String scheme = parsed.getScheme();
+        if (scheme == null || (!"http".equalsIgnoreCase(scheme) && !"https".equalsIgnoreCase(scheme))
+                || parsed.getHost() == null) {
+            throw new IllegalArgumentException("API base URL harus menggunakan skema http:// atau https://: " + normalized);
         }
         this.baseUrl = normalized;
         this.sessionService = sessionService != null ? sessionService : new AuthSessionService();
@@ -74,17 +76,6 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     public String getBaseUrl() { return baseUrl; }
     public AuthSessionService getSessionService() { return sessionService; }
-    public String getBearerToken() { return sessionService.getBearerToken(); }
-    public Bidder getActiveBidder() { return sessionService.getActiveBidder(); }
-    public boolean isAuthenticated() { return sessionService.isAuthenticated(); }
-
-    public void setSession(String token, Bidder bidder) {
-        sessionService.setSession(token, bidder);
-    }
-
-    public void clearSession() {
-        sessionService.clearSession();
-    }
 
     // -------------------------------------------------------------------------
     // Auth & Live Endpoints (Go Backend :8081)
@@ -151,6 +142,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
      */
     @Override
     public CompletableFuture<SesiDetail> getAuctionDetailAsync(long sesiId) {
+        if (sesiId <= 0) {
+            return invalidIdFuture("ID sesi lelang");
+        }
         HttpRequest req = requestBuilder("/api/v1/auctions/" + sesiId, true).GET().build();
         return sendRawAsync(req).thenApply(resp -> {
             SesiDetail detail = parseObject(resp.statusCode, resp.body, SesiDetail.class);
@@ -166,6 +160,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
     @Override
     public CompletableFuture<TransaksiEscrow> settleAuctionAsync(long sesiId, Long idMetodePembayaran,
                                                                  Long idJenisPajak, String catatan) {
+        if (sesiId <= 0) {
+            return invalidIdFuture("ID sesi lelang");
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         if (idMetodePembayaran != null && idMetodePembayaran > 0) {
             body.put("id_metode_pembayaran", idMetodePembayaran);
@@ -191,6 +188,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
     /** Operator/Admin only — mengambil satu record transaksi_escrow berdasarkan ID. */
     @Override
     public CompletableFuture<TransaksiEscrow> getEscrowByIdAsync(long escrowId) {
+        if (escrowId <= 0) {
+            return invalidIdFuture("ID transaksi escrow");
+        }
         HttpRequest req = requestBuilder("/api/v1/escrow/" + escrowId, true).GET().build();
         return sendRawAsync(req).thenApply(resp -> parseObject(resp.statusCode, resp.body, TransaksiEscrow.class));
     }
@@ -249,6 +249,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<Bidder> updateBidderAsync(Bidder bidder) {
+        if (bidder == null || bidder.getIdBidder() <= 0) {
+            return invalidIdFuture("ID bidder");
+        }
         HttpRequest req = requestBuilder("/api/v1/bidders/" + bidder.getIdBidder(), true)
                 .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(bidder)))
                 .build();
@@ -257,8 +260,14 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<Void> deleteBidderAsync(long idBidder) {
+        if (idBidder <= 0) {
+            return invalidIdFuture("ID bidder");
+        }
         HttpRequest req = requestBuilder("/api/v1/bidders/" + idBidder, true).DELETE().build();
-        return sendRawAsync(req).thenApply(resp -> null);
+        return sendRawAsync(req).thenApply(resp -> {
+            unwrapDataElement(resp.statusCode, resp.body);
+            return null;
+        });
     }
 
     @Override
@@ -283,6 +292,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<SesiLelang> updateSesiLelangAsync(SesiLelang sesi) {
+        if (sesi == null || sesi.getId() <= 0) {
+            return invalidIdFuture("ID sesi lelang");
+        }
         HttpRequest req = requestBuilder("/api/v1/sesi-lelang/" + sesi.getId(), true)
                 .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(sesi)))
                 .build();
@@ -291,8 +303,14 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<Void> deleteSesiLelangAsync(long sesiId) {
+        if (sesiId <= 0) {
+            return invalidIdFuture("ID sesi lelang");
+        }
         HttpRequest req = requestBuilder("/api/v1/sesi-lelang/" + sesiId, true).DELETE().build();
-        return sendRawAsync(req).thenApply(resp -> null);
+        return sendRawAsync(req).thenApply(resp -> {
+            unwrapDataElement(resp.statusCode, resp.body);
+            return null;
+        });
     }
 
     @Override
@@ -312,6 +330,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<JenisPajak> updateJenisPajakAsync(JenisPajak pajak) {
+        if (pajak == null || pajak.getId() <= 0) {
+            return invalidIdFuture("ID jenis pajak");
+        }
         HttpRequest req = requestBuilder("/api/v1/jenis-pajak/" + pajak.getId(), true)
                 .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(pajak)))
                 .build();
@@ -320,8 +341,14 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<Void> deleteJenisPajakAsync(long id) {
+        if (id <= 0) {
+            return invalidIdFuture("ID jenis pajak");
+        }
         HttpRequest req = requestBuilder("/api/v1/jenis-pajak/" + id, true).DELETE().build();
-        return sendRawAsync(req).thenApply(resp -> null);
+        return sendRawAsync(req).thenApply(resp -> {
+            unwrapDataElement(resp.statusCode, resp.body);
+            return null;
+        });
     }
 
     @Override
@@ -341,6 +368,9 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<MetodePembayaran> updateMetodePembayaranAsync(MetodePembayaran metode) {
+        if (metode == null || metode.getId() <= 0) {
+            return invalidIdFuture("ID metode pembayaran");
+        }
         HttpRequest req = requestBuilder("/api/v1/metode-pembayaran/" + metode.getId(), true)
                 .PUT(HttpRequest.BodyPublishers.ofString(gson.toJson(metode)))
                 .build();
@@ -349,8 +379,14 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     @Override
     public CompletableFuture<Void> deleteMetodePembayaranAsync(long id) {
+        if (id <= 0) {
+            return invalidIdFuture("ID metode pembayaran");
+        }
         HttpRequest req = requestBuilder("/api/v1/metode-pembayaran/" + id, true).DELETE().build();
-        return sendRawAsync(req).thenApply(resp -> null);
+        return sendRawAsync(req).thenApply(resp -> {
+            unwrapDataElement(resp.statusCode, resp.body);
+            return null;
+        });
     }
 
     @Override
@@ -568,16 +604,25 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
         try { return el.getAsLong(); } catch (Exception e) { return fallback; }
     }
 
+    private static <T> CompletableFuture<T> invalidIdFuture(String label) {
+        return CompletableFuture.failedFuture(new ApiException(400, label + " harus lebih besar dari 0."));
+    }
+
     /** Menunggu CompletableFuture dengan dukungan pembatalan thread dari SwingWorker.cancel(true). */
     public static <T> T await(CompletableFuture<T> future) throws Exception {
         try {
             return future.get();
+        } catch (CancellationException ce) {
+            throw ce;
         } catch (InterruptedException ie) {
             future.cancel(true);
             Thread.currentThread().interrupt();
             throw new CancellationException("Permintaan dibatalkan");
         } catch (ExecutionException | CompletionException wrapped) {
             Throwable cause = wrapped.getCause();
+            if (cause instanceof CancellationException ce) {
+                throw ce;
+            }
             if (cause instanceof Exception ex) {
                 throw ex;
             }

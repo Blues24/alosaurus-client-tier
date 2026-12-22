@@ -79,12 +79,6 @@ public class SesiLelang {
         }
     }
 
-    /**
-     * @deprecated Gunakan {@link #setExtendedUntilIfNonNull(Instant)} untuk pembaruan realtime WS
-     *             agar nilai {@code extended_until} yang sudah ada tidak pernah tertimpa {@code null}.
-     */
-    @Deprecated
-    public void setExtendedUntil(Instant extendedUntil) { this.extended_until = extendedUntil; }
     public void setKelipatanBid(long kelipatanBid) { this.kelipatan_bid = kelipatanBid; }
     public void setHargaAwal(long hargaAwal) { this.harga_awal = hargaAwal; }
     public void setHargaSaatIni(long hargaSaatIni) { this.harga_saat_ini = hargaSaatIni; }

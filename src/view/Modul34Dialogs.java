@@ -66,7 +66,10 @@ final class Modul34Dialogs {
         Modul34UiStyle.styleOutlineButton(cancelBtn);
         Modul34UiStyle.stylePrimaryButton(submitBtn);
 
-        cancelBtn.addActionListener(e -> dialog.dispose());
+        cancelBtn.addActionListener(e -> {
+            passField.setText("");
+            dialog.dispose();
+        });
         submitBtn.addActionListener(e -> {
             String rawId = idField.getText().trim();
             String email = emailField.getText().trim();
@@ -119,8 +122,8 @@ final class Modul34Dialogs {
         JComboBox<String> statusCombo = new JComboBox<>(new String[] { "Aktif", "Nonaktif", "Dibekukan" });
         JComboBox<String> roleCombo = new JComboBox<>(new String[] { "bidder", "operator", "admin" });
         if (isEdit) {
-            statusCombo.setSelectedItem(existing.getStatusAkun());
-            roleCombo.setSelectedItem(existing.getRole());
+            selectComboIgnoreCase(statusCombo, existing.getStatusAkun());
+            selectComboIgnoreCase(roleCombo, existing.getRole());
         }
 
         addLabeledField(dialog, "Nama Bidder *", namaField);
@@ -139,7 +142,10 @@ final class Modul34Dialogs {
         Modul34UiStyle.styleOutlineButton(cancelBtn);
         Modul34UiStyle.stylePrimaryButton(saveBtn);
 
-        cancelBtn.addActionListener(e -> dialog.dispose());
+        cancelBtn.addActionListener(e -> {
+            passField.setText("");
+            dialog.dispose();
+        });
         saveBtn.addActionListener(e -> {
             String nama = namaField.getText().trim();
             String email = emailField.getText().trim();
@@ -205,7 +211,7 @@ final class Modul34Dialogs {
         JComboBox<String> statusCombo = new JComboBox<>(
                 new String[] { "Terjadwal", "Berlangsung", "Selesai", "Dibatalkan" });
         if (isEdit) {
-            statusCombo.setSelectedItem(existing.getStatusSesi());
+            selectComboIgnoreCase(statusCombo, existing.getStatusSesi());
         }
 
         addLabeledField(dialog, "ID Kurasi Lot *", lotIdField);
@@ -298,8 +304,8 @@ final class Modul34Dialogs {
         JComboBox<String> dasarCombo = new JComboBox<>(new String[] { "harga_terbentuk", "biaya_aplikasi" });
         JComboBox<String> statusCombo = new JComboBox<>(new String[] { "Aktif", "Nonaktif" });
         if (isEdit) {
-            dasarCombo.setSelectedItem(existing.getDasarPengenaan());
-            statusCombo.setSelectedItem(existing.getStatus());
+            selectComboIgnoreCase(dasarCombo, existing.getDasarPengenaan());
+            selectComboIgnoreCase(statusCombo, existing.getStatus());
         }
 
         addLabeledField(dialog, "Kode Pajak *", kodeField);
@@ -324,7 +330,7 @@ final class Modul34Dialogs {
             }
             try {
                 double tarif = Double.parseDouble(tarifField.getText().trim().replace(",", "."));
-                if (tarif < 0 || tarif > 100) {
+                if (Double.isNaN(tarif) || Double.isInfinite(tarif) || tarif < 0 || tarif > 100) {
                     JOptionPane.showMessageDialog(dialog, "Tarif pajak harus di antara 0% dan 100%.",
                             "Validasi", JOptionPane.WARNING_MESSAGE);
                     return;
@@ -363,8 +369,8 @@ final class Modul34Dialogs {
         JTextField biayaField = new JTextField(isEdit ? String.valueOf(existing.getBiayaLayananTetap()) : "2500", 14);
         JComboBox<String> statusCombo = new JComboBox<>(new String[] { "Aktif", "Nonaktif" });
         if (isEdit) {
-            kategoriCombo.setSelectedItem(existing.getKategoriMetode());
-            statusCombo.setSelectedItem(existing.getStatus());
+            selectComboIgnoreCase(kategoriCombo, existing.getKategoriMetode());
+            selectComboIgnoreCase(statusCombo, existing.getStatus());
         }
 
         addLabeledField(dialog, "Nama Metode *", namaField);
@@ -412,6 +418,18 @@ final class Modul34Dialogs {
         dialog.setLocationRelativeTo(parent);
         dialog.setVisible(true);
         return out[0];
+    }
+
+    private static void selectComboIgnoreCase(JComboBox<String> combo, String value) {
+        if (value == null || value.isBlank()) return;
+        String target = value.trim();
+        for (int i = 0; i < combo.getItemCount(); i++) {
+            String candidate = combo.getItemAt(i);
+            if (candidate != null && candidate.equalsIgnoreCase(target)) {
+                combo.setSelectedIndex(i);
+                return;
+            }
+        }
     }
 
     private static void addLabeledField(JDialog dialog, String text, Component field) {
