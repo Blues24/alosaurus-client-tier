@@ -512,8 +512,14 @@ public class PengaturanReportPanel extends JPanel {
             oleh = "System";
         }
         setExportBusy(true, "Mengexport " + jenisLaporan + "...");
+        exportProgress.setIndeterminate(false);
+        exportProgress.setValue(5);
         setStatus("Mengexport laporan CSV: " + jenisLaporan + "...", false);
-        controller.exportLaporan(jenisLaporan, oleh, file -> {
+        controller.exportLaporan(jenisLaporan, oleh, pct -> {
+            exportProgress.setIndeterminate(false);
+            exportProgress.setValue(pct);
+            exportProgress.setString("Mengexport " + jenisLaporan + " (" + pct + "%)");
+        }, file -> {
             setExportBusy(false, "Selesai: " + file.getName());
             setStatus("Berhasil disimpan: " + file.getAbsolutePath(), false);
             JOptionPane.showMessageDialog(this, "Laporan tersimpan di:\n" + file.getAbsolutePath());
