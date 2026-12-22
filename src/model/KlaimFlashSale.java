@@ -3,31 +3,31 @@ package model;
 import com.google.gson.annotations.SerializedName;
 
 public class KlaimFlashSale {
-    @SerializedName("id_klaim")
+    @SerializedName(value = "id_klaim", alternate = { "id", "idKlaim" })
     private int idKlaim;
 
-    @SerializedName("id_item")
+    @SerializedName(value = "id_item", alternate = { "idItem", "item_id" })
     private int idItem;
 
-    @SerializedName("id_bidder")
+    @SerializedName(value = "id_bidder", alternate = { "idBidder", "bidder_id" })
     private int idBidder;
 
-    @SerializedName("jumlah_klaim")
+    @SerializedName(value = "jumlah_klaim", alternate = { "jumlahKlaim", "qty", "jumlah" })
     private int jumlahKlaim;
 
-    @SerializedName("harga_klaim")
-    private double hargaKlaim;
+    @SerializedName(value = "harga_klaim", alternate = { "hargaKlaim", "total_bayar", "nominal" })
+    private long hargaKlaim;
 
-    @SerializedName("status_klaim")
+    @SerializedName(value = "status_klaim", alternate = { "statusKlaim", "status" })
     private String statusKlaim;
 
-    @SerializedName("waktu_klaim")
+    @SerializedName(value = "waktu_klaim", alternate = { "waktuKlaim", "created_at" })
     private String waktuKlaim;
 
     public KlaimFlashSale() {}
 
     public KlaimFlashSale(int idKlaim, int idItem, int idBidder, int jumlahKlaim,
-                          double hargaKlaim, String statusKlaim, String waktuKlaim) {
+                          long hargaKlaim, String statusKlaim, String waktuKlaim) {
         this.idKlaim = idKlaim;
         this.idItem = idItem;
         this.idBidder = idBidder;
@@ -49,8 +49,8 @@ public class KlaimFlashSale {
     public int getJumlahKlaim() { return jumlahKlaim; }
     public void setJumlahKlaim(int jumlahKlaim) { this.jumlahKlaim = jumlahKlaim; }
 
-    public double getHargaKlaim() { return hargaKlaim; }
-    public void setHargaKlaim(double hargaKlaim) { this.hargaKlaim = hargaKlaim; }
+    public long getHargaKlaim() { return hargaKlaim; }
+    public void setHargaKlaim(long hargaKlaim) { this.hargaKlaim = hargaKlaim; }
 
     public String getStatusKlaim() { return statusKlaim; }
     public void setStatusKlaim(String statusKlaim) { this.statusKlaim = statusKlaim; }

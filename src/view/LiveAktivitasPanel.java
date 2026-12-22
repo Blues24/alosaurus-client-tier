@@ -362,7 +362,7 @@ public class LiveAktivitasPanel extends JPanel {
                     boolean hasFocus, int row, int column) {
                 JLabel lbl = (JLabel) super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
                 if (value instanceof Number n) {
-                    lbl.setText(rupiahFormat.format(n.doubleValue()));
+                    lbl.setText(rupiahFormat.format(n.longValue()));
                 }
                 lbl.setHorizontalAlignment(SwingConstants.RIGHT);
                 lbl.setFont(lbl.getFont().deriveFont(Font.BOLD, 12f));
@@ -508,7 +508,7 @@ public class LiveAktivitasPanel extends JPanel {
                             getInt(payload, "id_riwayat_bid"),
                             getInt(payload, "id_sesi_lelang"),
                             getInt(payload, "id_bidder"),
-                            getDouble(payload, "nominal_bid"),
+                            getLong(payload, "nominal_bid"),
                             getStr(payload, "status_bid", "Masuk"),
                             getStr(payload, "waktu_bid", now)
                     });
@@ -518,7 +518,7 @@ public class LiveAktivitasPanel extends JPanel {
                             getInt(payload, "id_item"),
                             getInt(payload, "id_bidder"),
                             getInt(payload, "jumlah_klaim"),
-                            getDouble(payload, "harga_klaim"),
+                            getLong(payload, "harga_klaim"),
                             getStr(payload, "status_klaim", "Berhasil"),
                             getStr(payload, "waktu_klaim", now)
                     });
@@ -628,7 +628,7 @@ public class LiveAktivitasPanel extends JPanel {
         try {
             int sesiId = Integer.parseInt(txtSesiId.getText().trim());
             int bidderId = Integer.parseInt(txtBidderId.getText().trim());
-            double nominal = Double.parseDouble(txtNominalBid.getText().trim());
+            long nominal = Long.parseLong(txtNominalBid.getText().trim());
             if (sesiId <= 0 || bidderId <= 0 || nominal <= 0) {
                 showError("ID Sesi, ID Bidder, dan Nominal harus lebih besar dari 0.");
                 return;
@@ -672,8 +672,8 @@ public class LiveAktivitasPanel extends JPanel {
         return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsInt() : 0;
     }
 
-    private double getDouble(JsonObject o, String k) {
-        return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsDouble() : 0.0;
+    private long getLong(JsonObject o, String k) {
+        return o.has(k) && !o.get(k).isJsonNull() ? o.get(k).getAsLong() : 0L;
     }
 
     private String getStr(JsonObject o, String k, String def) {

@@ -6,6 +6,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -60,10 +62,13 @@ public class MainFrame extends JFrame {
     private final JLabel lastSyncLabel = new JLabel("Realtime: Menunggu event");
     private String activeCard = CARD_REFERENSI;
     private boolean isCompactNav = false;
+    private boolean modul5Loaded = false;
+    private boolean modul6Loaded = false;
 
     public MainFrame() {
         initializeUI();
         attachResponsiveListener();
+        attachModul56Lifecycle();
     }
 
     private void initializeUI() {
@@ -242,6 +247,16 @@ public class MainFrame extends JFrame {
         repaint();
     }
 
+    private void attachModul56Lifecycle() {
+        logoutRoleButton.addActionListener(e -> liveAktivitasPanel.disconnectWebSocket());
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                liveAktivitasPanel.disconnectWebSocket();
+            }
+        });
+    }
+
     public void showCard(String cardKey) {
         this.activeCard = cardKey;
         cardLayout.show(contentPanel, cardKey);
@@ -256,6 +271,13 @@ public class MainFrame extends JFrame {
                 btn.setFont(btn.getFont().deriveFont(Font.PLAIN, 12.5f));
             }
         });
+        if (CARD_LIVE_ESCROW.equals(cardKey) && !modul5Loaded) {
+            modul5Loaded = true;
+            liveAktivitasPanel.loadSemuaData();
+        } else if (CARD_PENGATURAN_REPORT.equals(cardKey) && !modul6Loaded) {
+            modul6Loaded = true;
+            pengaturanReportPanel.loadData();
+        }
     }
 
     public void setMysqlConnected(boolean connected) {

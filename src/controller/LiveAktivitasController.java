@@ -20,11 +20,23 @@ public class LiveAktivitasController {
     }
 
     public void connectWebSocket(String wsUrl, AlosaurusWebSocketClient.EventListener listener) {
+        connectWebSocket(wsUrl, AlosaurusWebSocketClient.DEFAULT_MAX_RETRIES, listener);
+    }
+
+    public void connectWebSocket(String wsUrl, int maxRetries, AlosaurusWebSocketClient.EventListener listener) {
         if (wsClient != null && wsClient.isOpen()) {
             return;
         }
-        wsClient = new AlosaurusWebSocketClient(wsUrl, listener);
+        if (wsClient != null) {
+            wsClient.shutdown();
+            wsClient = null;
+        }
+        wsClient = new AlosaurusWebSocketClient(wsUrl, listener, maxRetries, AlosaurusWebSocketClient.DEFAULT_RETRY_DELAY_MS);
         wsClient.connect();
+    }
+
+    public boolean isWebSocketConnected() {
+        return wsClient != null && wsClient.isOpen();
     }
 
     public void disconnectWebSocket() {
@@ -54,7 +66,7 @@ public class LiveAktivitasController {
         new LiveDataWorker<>(() -> {
             RiwayatBid saved = apiClient.createRiwayatBid(bid);
             if (wsClient != null && wsClient.isOpen()) {
-                wsClient.sendEvent("bid_baru", saved);
+                wsClient.sendEvent("bid_baru", saved != null ? saved : bid);
             }
             return saved;
         }, onSuccess, onError).execute();
@@ -64,7 +76,7 @@ public class LiveAktivitasController {
         new LiveDataWorker<>(() -> {
             KlaimFlashSale saved = apiClient.createKlaimFlashSale(klaim);
             if (wsClient != null && wsClient.isOpen()) {
-                wsClient.sendEvent("klaim_flash_sale", saved);
+                wsClient.sendEvent("klaim_flash_sale", saved != null ? saved : klaim);
             }
             return saved;
         }, onSuccess, onError).execute();
@@ -74,7 +86,7 @@ public class LiveAktivitasController {
         new LiveDataWorker<>(() -> {
             NotifikasiLive saved = apiClient.createNotifikasiLive(notif);
             if (wsClient != null && wsClient.isOpen()) {
-                wsClient.sendEvent("notifikasi_live", saved);
+                wsClient.sendEvent("notifikasi_live", saved != null ? saved : notif);
             }
             return saved;
         }, onSuccess, onError).execute();

@@ -3,22 +3,22 @@ package model;
 import com.google.gson.annotations.SerializedName;
 
 public class LogReport {
-    @SerializedName("id_log_report")
+    @SerializedName(value = "id_log_report", alternate = { "id", "idLogReport" })
     private int idLogReport;
 
-    @SerializedName("jenis_laporan")
+    @SerializedName(value = "jenis_laporan", alternate = { "jenisLaporan" })
     private String jenisLaporan;
 
-    @SerializedName("format_file")
+    @SerializedName(value = "format_file", alternate = { "formatFile", "format" })
     private String formatFile;
 
-    @SerializedName("nama_file")
+    @SerializedName(value = "nama_file", alternate = { "namaFile" })
     private String namaFile;
 
-    @SerializedName("dibuat_oleh")
+    @SerializedName(value = "dibuat_oleh", alternate = { "dibuatOleh" })
     private String dibuatOleh;
 
-    @SerializedName("waktu_generate")
+    @SerializedName(value = "waktu_generate", alternate = { "waktuGenerate", "created_at" })
     private String waktuGenerate;
 
     public LogReport() {}
