@@ -76,12 +76,24 @@ public class LiveAktivitasController {
                 return;
             }
             JsonObject obj = parsed.getAsJsonObject();
-            String eventName = obj.has("event") && !obj.get("event").isJsonNull()
-                    ? obj.get("event").getAsString()
-                    : (obj.has("type") && !obj.get("type").isJsonNull() ? obj.get("type").getAsString() : "notifikasi_live");
-            JsonObject payload = obj.has("data") && obj.get("data").isJsonObject()
-                    ? obj.getAsJsonObject("data")
-                    : (obj.has("payload") && obj.get("payload").isJsonObject() ? obj.getAsJsonObject("payload") : obj);
+            String eventName;
+            JsonObject payload;
+            // Unwrap alosaurus-wss push envelope: {"action":"push","data":{"<event>":{...}}}
+            if (obj.has("action") && !obj.get("action").isJsonNull()
+                    && "push".equals(obj.get("action").getAsString())
+                    && obj.has("data") && obj.get("data").isJsonObject()
+                    && !obj.getAsJsonObject("data").entrySet().isEmpty()) {
+                var entry = obj.getAsJsonObject("data").entrySet().iterator().next();
+                eventName = entry.getKey();
+                payload = entry.getValue().isJsonObject() ? entry.getValue().getAsJsonObject() : new JsonObject();
+            } else {
+                eventName = obj.has("event") && !obj.get("event").isJsonNull()
+                        ? obj.get("event").getAsString()
+                        : (obj.has("type") && !obj.get("type").isJsonNull() ? obj.get("type").getAsString() : "notifikasi_live");
+                payload = obj.has("data") && obj.get("data").isJsonObject()
+                        ? obj.getAsJsonObject("data")
+                        : (obj.has("payload") && obj.get("payload").isJsonObject() ? obj.getAsJsonObject("payload") : obj);
+            }
             SwingUtilities.invokeLater(() -> listener.onEvent(eventName, payload));
         } catch (Exception e) {
             emitFallback(message, listener);

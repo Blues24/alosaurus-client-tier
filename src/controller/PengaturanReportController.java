@@ -31,6 +31,15 @@ public class PengaturanReportController {
         new LiveDataWorker<>(() -> apiClient.getLogReport(limit), onSuccess, onError).execute();
     }
 
+    public void hapusLogReport(int id, Runnable onSuccess, Consumer<Throwable> onError) {
+        new LiveDataWorker<>(() -> {
+            apiClient.deleteLogReport(id);
+            return Boolean.TRUE;
+        }, ok -> {
+            if (onSuccess != null) onSuccess.run();
+        }, onError).execute();
+    }
+
     public boolean isExporting() {
         return activeExport != null && !activeExport.isDone();
     }

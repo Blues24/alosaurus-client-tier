@@ -145,4 +145,9 @@ public class Modul56ApiClient extends ApiClient {
         Type type = new TypeToken<ApiResponse<LogReport>>() {}.getType();
         return post("/log-report", log, type);
     }
+
+    public void deleteLogReport(int id) throws Exception {
+        HttpRequest req = buildRequest("/log-report/" + id).DELETE().build();
+        sendAndParse(req, new TypeToken<ApiResponse<Object>>() {}.getType());
+    }
 }

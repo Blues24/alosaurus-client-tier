@@ -50,6 +50,7 @@ public class PengaturanReportPanel extends JPanel {
     private final JButton tabReportBtn = new JButton("Generate Report (4 CSV)");
     private final JButton btnRefresh = new JButton("Refresh Data");
     private final JButton btnSimpan = new JButton("Simpan Perubahan");
+    private final JButton btnHapusLog = new JButton("Hapus Log");
 
     private final CardLayout subCards = new CardLayout();
     private final JPanel subContent = new JPanel(subCards);
@@ -249,15 +250,20 @@ public class PengaturanReportPanel extends JPanel {
                 new MigLayout("fill, insets 18", "[grow]", "[]12[grow]"),
                 ModernColors.CARD_BG, ModernColors.BORDER_LIGHT, 14);
 
-        JPanel logHead = new JPanel(new MigLayout("fillx, insets 0", "[grow][]"));
+        JPanel logHead = new JPanel(new MigLayout("fillx, insets 0", "[grow][][]"));
         logHead.setOpaque(false);
         JLabel logTitle = new JLabel("Riwayat Generate Laporan");
         logTitle.setFont(logTitle.getFont().deriveFont(Font.BOLD, 15f));
         logTitle.setForeground(ModernColors.TEXT_DARK);
         lblCountLog.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
         lblCountLog.setForeground(ModernColors.TEXT_MUTED);
+        styleOutlineButton(btnHapusLog);
+        btnHapusLog.setForeground(ModernColors.BADGE_RED_FG);
+        btnHapusLog.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btnHapusLog.addActionListener(e -> hapusLogTerpilih());
         logHead.add(logTitle, "left");
-        logHead.add(lblCountLog, "right");
+        logHead.add(lblCountLog, "right, gapright 10");
+        logHead.add(btnHapusLog, "right, h 30!");
         logCard.add(logHead, "growx, wrap");
 
         styleModernTable(tblLogReport, "RPT", 2);
@@ -504,6 +510,40 @@ public class PengaturanReportPanel extends JPanel {
             btnSimpan.setEnabled(true);
             setStatus("Gagal menyimpan pengaturan: " + err.getMessage(), true);
             showError("Gagal menyimpan pengaturan: " + err.getMessage());
+        });
+    }
+
+    private void hapusLogTerpilih() {
+        int row = tblLogReport.getSelectedRow();
+        if (row < 0) {
+            showError("Pilih salah satu baris log report terlebih dahulu.");
+            return;
+        }
+        int idLog = modelLogReport.getValueAt(row, 0) instanceof Number n ? n.intValue() : 0;
+        String namaFile = String.valueOf(modelLogReport.getValueAt(row, 3));
+        if (idLog <= 0) {
+            showError("ID log report tidak valid.");
+            return;
+        }
+        int confirm = JOptionPane.showConfirmDialog(
+                this,
+                "Hapus log report RPT-" + String.format("%03d", idLog) + " (" + namaFile + ")?",
+                "Konfirmasi Hapus Log",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (confirm != JOptionPane.YES_OPTION) {
+            return;
+        }
+        btnHapusLog.setEnabled(false);
+        setStatus("Menghapus log report RPT-" + String.format("%03d", idLog) + "...", false);
+        controller.hapusLogReport(idLog, () -> {
+            btnHapusLog.setEnabled(true);
+            setStatus("Log report RPT-" + String.format("%03d", idLog) + " berhasil dihapus.", false);
+            loadData();
+        }, err -> {
+            btnHapusLog.setEnabled(true);
+            setStatus("Gagal menghapus log report: " + err.getMessage(), true);
+            showError("Gagal menghapus log report: " + err.getMessage());
         });
     }
 
