@@ -41,6 +41,7 @@ public class MainFrame extends JFrame {
     public static final String CARD_PENGATURAN_REPORT = "PENGATURAN_REPORT";
 
     private static final int COMPACT_BREAKPOINT = 960;
+    private static final int SIDEBAR_WIDTH = 256;
 
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel contentPanel = new JPanel(cardLayout);
@@ -185,7 +186,7 @@ public class MainFrame extends JFrame {
                     isCompactNav = compact;
                     applyShellLayout(compact);
                 }
-                int contentWidth = compact ? width : Math.max(460, width - 236);
+                int contentWidth = compact ? width : Math.max(460, width - SIDEBAR_WIDTH);
                 masterReferensiPanel.applyResponsiveLayout(contentWidth);
                 catalogSellerHubPanel.applyResponsiveLayout(contentWidth);
                 bidderPanel.applyResponsiveLayout(contentWidth);
@@ -227,9 +228,9 @@ public class MainFrame extends JFrame {
             add(contentPanel, "grow, push, wmin 0, hmin 0, wrap");
             add(footerPanel, "growx, wmin 0");
         } else {
-            setLayout(new MigLayout("fill, insets 0", "[236!]0[grow]", "[54!]0[grow]0[28!]"));
+            setLayout(new MigLayout("fill, insets 0", "[" + SIDEBAR_WIDTH + "!]0[grow]", "[54!]0[grow]0[28!]"));
             sidebarPanel.setLayout(new MigLayout("fillx, insets 18 14 14 14, wrap 1", "[grow, fill]",
-                    "[]14[]18[]4[]4[]4[]4[]4[]push[]"));
+                    "[]14[]18[]6[]6[]6[]6[]6[]push[]"));
 
             // Brand header
             JLabel brand = new JLabel("  ALOSAURUS");
@@ -253,7 +254,7 @@ public class MainFrame extends JFrame {
             // Active Modul 1-6
             activeNavButtons.values().forEach(btn -> {
                 btn.setHorizontalAlignment(SwingConstants.LEFT);
-                btn.setMargin(new java.awt.Insets(2, 12, 2, 12));
+                btn.setMargin(new java.awt.Insets(2, 14, 2, 14));
                 sidebarPanel.add(btn, "h 38!");
             });
 
@@ -263,7 +264,7 @@ public class MainFrame extends JFrame {
             shellVer.setForeground(ModernColors.SIDEBAR_MUTED);
             sidebarPanel.add(shellVer, "gaptop 12");
 
-            add(sidebarPanel, "spany 3, growy");
+            add(sidebarPanel, "spany 3, grow");
             add(topBarPanel, "growx, wmin 0, wrap");
             add(contentPanel, "grow, push, wmin 0, hmin 0, wrap");
             add(footerPanel, "growx, wmin 0");
@@ -286,7 +287,7 @@ public class MainFrame extends JFrame {
     public void showCard(String cardKey) {
         this.activeCard = cardKey;
         cardLayout.show(contentPanel, cardKey);
-        float navFontSize = isCompactNav ? 11f : 12.5f;
+        float navFontSize = isCompactNav ? 11f : 12f;
         activeNavButtons.forEach((key, btn) -> {
             if (key.equals(cardKey)) {
                 btn.setBackground(ModernColors.PRIMARY);
