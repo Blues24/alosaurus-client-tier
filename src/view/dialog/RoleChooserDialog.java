@@ -55,7 +55,7 @@ public class RoleChooserDialog extends JDialog {
         title.setForeground(ModernColors.TEXT_DARK);
         add(title);
 
-        JLabel sub = new JLabel("Anda dapat berpindah antara Admin (Modul 1 & 2) dan User/Bidder kapan saja.");
+        JLabel sub = new JLabel("Anda dapat berpindah antara Admin (Modul 1–6) dan User/Bidder kapan saja.");
         sub.setForeground(ModernColors.TEXT_MUTED);
         add(sub);
 
@@ -64,9 +64,9 @@ public class RoleChooserDialog extends JDialog {
                 Color.WHITE, ModernColors.BORDER_LIGHT, 12);
         JPanel adminInfo = new JPanel(new MigLayout("insets 0, wrap 1"));
         adminInfo.setOpaque(false);
-        JLabel aTitle = new JLabel("Admin / Operator (Hasbi - 2503025)");
+        JLabel aTitle = new JLabel("Admin / Operator");
         aTitle.setFont(aTitle.getFont().deriveFont(Font.BOLD, 14f));
-        JLabel aSub = new JLabel("Modul 1 & 2: Master Referensi, Katalog 500k, Seller & Kurasi Lot");
+        JLabel aSub = new JLabel("Modul 1–6: Referensi, Katalog, Sesi, Transaksi, Live & Report");
         aSub.setForeground(ModernColors.TEXT_MUTED);
         adminInfo.add(aTitle);
         adminInfo.add(aSub);

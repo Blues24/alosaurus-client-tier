@@ -241,10 +241,10 @@ public class MainFrame extends JFrame {
             // Operator Card (Matching Screenshot 1 & 2)
             RoundedPanel opCard = new RoundedPanel(new MigLayout("fillx, insets 10 12 10 12, wrap 1", "[grow]"),
                     ModernColors.SIDEBAR_CARD, ModernColors.SIDEBAR_BORDER, 10);
-            JLabel opName = new JLabel("Admin (Hasbi - 2503025)");
+            JLabel opName = new JLabel("Admin ALOSAURUS");
             opName.setForeground(Color.WHITE);
             opName.setFont(opName.getFont().deriveFont(Font.BOLD, 12f));
-            JLabel opRole = new JLabel("Operator Session");
+            JLabel opRole = new JLabel("Operator Session • Modul 1–6");
             opRole.setForeground(ModernColors.SIDEBAR_MUTED);
             opRole.setFont(opRole.getFont().deriveFont(Font.PLAIN, 11f));
             opCard.add(opName);
