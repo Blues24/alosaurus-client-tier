@@ -87,7 +87,7 @@ public class PengaturanReportPanel extends JPanel {
         this.controller = new PengaturanReportController(apiClient);
 
         setBackground(ModernColors.CANVAS_BG);
-        setLayout(new MigLayout("fill, insets 24 28 18 28", "[grow]", "[]12[]14[grow]8[]"));
+        setLayout(new MigLayout("fill, insets 16 24 12 24", "[grow]", "[]10[]10[grow]8[]"));
 
         // Header Row (matching Modul 1 & 2)
         JPanel titleCol = new JPanel(new MigLayout("insets 0, wrap 1", "[grow]"));
@@ -129,7 +129,7 @@ public class PengaturanReportPanel extends JPanel {
         subContent.setOpaque(false);
         subContent.add(buildPengaturanTab(), TAB_PENGATURAN);
         subContent.add(buildReportTab(), TAB_REPORT);
-        add(subContent, "grow, wrap");
+        add(subContent, "grow, push, wmin 0, hmin 0, wrap");
 
         // Footer Status Bar
         RoundedPanel statusBar = new RoundedPanel(new MigLayout("fillx, insets 8 14 8 14", "[grow][]"),
@@ -220,10 +220,10 @@ public class PengaturanReportPanel extends JPanel {
 
         // Export Control Card
         RoundedPanel exportCard = new RoundedPanel(
-                new MigLayout("fillx, insets 18, wrap 1", "[grow]", "[]12[]12[]"),
+                new MigLayout("fillx, insets 14, wrap 1", "[grow]", "[]10[]8[]"),
                 ModernColors.CARD_BG, ModernColors.BORDER_LIGHT, 14);
 
-        JPanel topRow = new JPanel(new MigLayout("fillx, insets 0", "[grow][][]"));
+        JPanel topRow = new JPanel(new MigLayout("fillx, insets 0", "[grow, 0::][pref!][pref!]"));
         topRow.setOpaque(false);
         JLabel expTitle = new JLabel("Export Laporan CSV (Non-Blocking)");
         expTitle.setFont(expTitle.getFont().deriveFont(Font.BOLD, 15f));
@@ -247,7 +247,7 @@ public class PengaturanReportPanel extends JPanel {
 
         // Log Report Table Card
         RoundedPanel logCard = new RoundedPanel(
-                new MigLayout("fill, insets 18", "[grow]", "[]12[grow]"),
+                new MigLayout("fill, insets 14", "[grow]", "[]10[grow]"),
                 ModernColors.CARD_BG, ModernColors.BORDER_LIGHT, 14);
 
         JPanel logHead = new JPanel(new MigLayout("fillx, insets 0", "[grow][][]"));
@@ -267,10 +267,11 @@ public class PengaturanReportPanel extends JPanel {
         logCard.add(logHead, "growx, wrap");
 
         styleModernTable(tblLogReport, "RPT", 2);
+        tblLogReport.setPreferredScrollableViewportSize(new java.awt.Dimension(0, 160));
         JScrollPane sp = new JScrollPane(tblLogReport);
         sp.setBorder(BorderFactory.createLineBorder(ModernColors.BORDER_LIGHT));
         sp.getViewport().setBackground(Color.WHITE);
-        logCard.add(sp, "grow");
+        logCard.add(sp, "grow, hmin 80, wmin 0");
 
         root.add(logCard, "grow");
         return root;
@@ -295,9 +296,9 @@ public class PengaturanReportPanel extends JPanel {
         exportButtonsGrid.removeAll();
         exportButtons.clear();
         if (compact) {
-            exportButtonsGrid.setLayout(new MigLayout("fillx, insets 0, wrap 2", "[grow, fill]12[grow, fill]", "[]10[]"));
+            exportButtonsGrid.setLayout(new MigLayout("fillx, insets 0, wrap 2", "[grow, fill, 0::]10[grow, fill, 0::]", "[]10[]"));
         } else {
-            exportButtonsGrid.setLayout(new MigLayout("fillx, insets 0", "[grow, fill]12[grow, fill]12[grow, fill]12[grow, fill]"));
+            exportButtonsGrid.setLayout(new MigLayout("fillx, insets 0", "[grow, fill, 0::]10[grow, fill, 0::]10[grow, fill, 0::]10[grow, fill, 0::]"));
         }
         exportButtonsGrid.add(buildExportCard("1. Riwayat Bid", "Lelang tertinggi & histori bid", ReportExportWorker.LAPORAN_RIWAYAT_BID));
         exportButtonsGrid.add(buildExportCard("2. Flash Sale", "Penjualan & klaim flash sale", ReportExportWorker.LAPORAN_FLASH_SALE));
@@ -411,6 +412,7 @@ public class PengaturanReportPanel extends JPanel {
         btn.setBackground(Color.WHITE);
         btn.setForeground(ModernColors.TEXT_DARK);
         btn.setFont(btn.getFont().deriveFont(Font.PLAIN, 12f));
+        btn.putClientProperty("JButton.buttonType", "roundRect");
     }
 
     private DefaultTableModel createReadOnlyModel(String... columns) {
@@ -582,7 +584,7 @@ public class PengaturanReportPanel extends JPanel {
     }
 
     public void applyResponsiveLayout(int containerWidth) {
-        boolean shouldCompact = containerWidth < 880;
+        boolean shouldCompact = containerWidth < 960;
         if (shouldCompact != compactMode) {
             compactMode = shouldCompact;
             rebuildPengaturanGrid(shouldCompact);

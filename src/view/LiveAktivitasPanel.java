@@ -100,7 +100,7 @@ public class LiveAktivitasPanel extends JPanel {
         this.rupiahFormat.setMaximumFractionDigits(0);
 
         setBackground(ModernColors.CANVAS_BG);
-        setLayout(new MigLayout("fill, insets 24 28 18 28", "[grow]", "[]14[]14[]10[grow]8[]"));
+        setLayout(new MigLayout("fill, insets 16 24 12 24", "[grow]", "[]10[]10[]8[grow]8[]"));
 
         // Header Row (matching Modul 1 & 2)
         JPanel titleCol = new JPanel(new MigLayout("insets 0, wrap 1", "[grow]"));
@@ -160,7 +160,7 @@ public class LiveAktivitasPanel extends JPanel {
         subContent.add(buildTableCard("Klaim Flash Sale", "KLM", modelKlaim, 5, 4, null), TAB_KLAIM);
         subContent.add(buildTableCard("Notifikasi Live", "NTF", modelNotif, 4, -1, null), TAB_NOTIF);
         subContent.add(buildTableCard("Mutasi Saldo Escrow", "ESC", modelEscrow, 2, 3, 4, null), TAB_ESCROW);
-        add(subContent, "grow, wrap");
+        add(subContent, "grow, push, wmin 0, hmin 0, wrap");
 
         // Inline status footer (no popup spam when backend offline)
         RoundedPanel statusBar = new RoundedPanel(new MigLayout("fillx, insets 8 14 8 14", "[grow][]"),
@@ -239,7 +239,7 @@ public class LiveAktivitasPanel extends JPanel {
     private JPanel buildTableCard(String cardTitle, String codePrefix, DefaultTableModel model,
                                   int badgeCol, int currencyCol1, int currencyCol2, JPanel bottomPanel) {
         RoundedPanel card = new RoundedPanel(
-                new MigLayout("fill, insets 18", "[grow]", bottomPanel != null ? "[]12[grow]12[]" : "[]12[grow]"),
+                new MigLayout("fill, insets 14", "[grow]", bottomPanel != null ? "[]10[grow]10[]" : "[]10[grow]"),
                 ModernColors.CARD_BG, ModernColors.BORDER_LIGHT, 14);
 
         JTable table = new JTable(model);
@@ -282,10 +282,11 @@ public class LiveAktivitasPanel extends JPanel {
         head.add(lblRows, "right");
         card.add(head, "growx, wrap");
 
+        table.setPreferredScrollableViewportSize(new java.awt.Dimension(0, 200));
         JScrollPane sp = new JScrollPane(table);
         sp.setBorder(BorderFactory.createLineBorder(ModernColors.BORDER_LIGHT));
         sp.getViewport().setBackground(Color.WHITE);
-        card.add(sp, bottomPanel != null ? "grow, wrap" : "grow");
+        card.add(sp, bottomPanel != null ? "grow, hmin 100, wmin 0, wrap" : "grow, hmin 100, wmin 0");
 
         if (bottomPanel != null) {
             card.add(bottomPanel, "growx");
@@ -446,6 +447,7 @@ public class LiveAktivitasPanel extends JPanel {
         btn.setBackground(Color.WHITE);
         btn.setForeground(ModernColors.TEXT_DARK);
         btn.setFont(btn.getFont().deriveFont(Font.PLAIN, 12f));
+        btn.putClientProperty("JButton.buttonType", "roundRect");
     }
 
     private DefaultTableModel createReadOnlyModel(String... columns) {

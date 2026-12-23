@@ -203,26 +203,29 @@ public class MainFrame extends JFrame {
         sidebarPanel.setBackground(ModernColors.SIDEBAR_BG);
 
         if (compact) {
-            setLayout(new MigLayout("fill, insets 0", "[grow]", "[54!]0[76!]0[grow]0[28!]"));
-            sidebarPanel.setLayout(new MigLayout("fillx, insets 6 12 6 12", "[][grow, fill]"));
+            setLayout(new MigLayout("fill, insets 0", "[grow]", "[54!]0[78!]0[grow]0[28!]"));
+            sidebarPanel.setLayout(new MigLayout("fillx, insets 6 12 6 12", "[pref!][grow, fill]"));
 
             JLabel brand = new JLabel("ALOSAURUS");
             brand.setForeground(Color.WHITE);
             brand.setFont(brand.getFont().deriveFont(Font.BOLD, 14f));
             sidebarPanel.add(brand, "gapright 10");
 
-            JPanel navGrid = new JPanel(new MigLayout("fillx, wrap 3, insets 0, gap 4 4", "[grow, fill][grow, fill][grow, fill]"));
+            JPanel navGrid = new JPanel(new MigLayout(
+                    "fillx, wrap 3, insets 0, gap 4 4",
+                    "[sg nav, grow, fill][sg nav, grow, fill][sg nav, grow, fill]"));
             navGrid.setOpaque(false);
             activeNavButtons.values().forEach(btn -> {
                 btn.setHorizontalAlignment(SwingConstants.CENTER);
-                navGrid.add(btn, "h 28!");
+                btn.setMargin(new java.awt.Insets(2, 4, 2, 4));
+                navGrid.add(btn, "h 30!, wmin 0");
             });
-            sidebarPanel.add(navGrid, "growx");
+            sidebarPanel.add(navGrid, "growx, wmin 0");
 
-            add(topBarPanel, "growx, wrap");
-            add(sidebarPanel, "growx, wrap");
-            add(contentPanel, "grow, wrap");
-            add(footerPanel, "growx");
+            add(topBarPanel, "growx, wmin 0, wrap");
+            add(sidebarPanel, "growx, wmin 0, wrap");
+            add(contentPanel, "grow, push, wmin 0, hmin 0, wrap");
+            add(footerPanel, "growx, wmin 0");
         } else {
             setLayout(new MigLayout("fill, insets 0", "[236!]0[grow]", "[54!]0[grow]0[28!]"));
             sidebarPanel.setLayout(new MigLayout("fillx, insets 18 14 14 14, wrap 1", "[grow, fill]",
@@ -250,6 +253,7 @@ public class MainFrame extends JFrame {
             // Active Modul 1-6
             activeNavButtons.values().forEach(btn -> {
                 btn.setHorizontalAlignment(SwingConstants.LEFT);
+                btn.setMargin(new java.awt.Insets(2, 12, 2, 12));
                 sidebarPanel.add(btn, "h 38!");
             });
 
@@ -260,9 +264,9 @@ public class MainFrame extends JFrame {
             sidebarPanel.add(shellVer, "gaptop 12");
 
             add(sidebarPanel, "spany 3, growy");
-            add(topBarPanel, "growx, wrap");
-            add(contentPanel, "grow, wrap");
-            add(footerPanel, "growx");
+            add(topBarPanel, "growx, wmin 0, wrap");
+            add(contentPanel, "grow, push, wmin 0, hmin 0, wrap");
+            add(footerPanel, "growx, wmin 0");
         }
 
         showCard(activeCard);
@@ -282,15 +286,16 @@ public class MainFrame extends JFrame {
     public void showCard(String cardKey) {
         this.activeCard = cardKey;
         cardLayout.show(contentPanel, cardKey);
+        float navFontSize = isCompactNav ? 11f : 12.5f;
         activeNavButtons.forEach((key, btn) -> {
             if (key.equals(cardKey)) {
                 btn.setBackground(ModernColors.PRIMARY);
                 btn.setForeground(Color.WHITE);
-                btn.setFont(btn.getFont().deriveFont(Font.BOLD, 12.5f));
+                btn.setFont(btn.getFont().deriveFont(Font.BOLD, navFontSize));
             } else {
                 btn.setBackground(ModernColors.SIDEBAR_BG);
                 btn.setForeground(ModernColors.SIDEBAR_TEXT);
-                btn.setFont(btn.getFont().deriveFont(Font.PLAIN, 12.5f));
+                btn.setFont(btn.getFont().deriveFont(Font.PLAIN, navFontSize));
             }
         });
         if (CARD_LIVE_ESCROW.equals(cardKey) && !modul5Loaded) {
