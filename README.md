@@ -28,16 +28,25 @@ Repository ini khusus berisi **Client-Tier (Java Swing MVC + SwingWorker + WebSo
    cd alosaurus-application-tier
    go run ./cmd/api
    ```
-   *(Endpoint aktif pada `http://localhost:8081`)*
+   *(Endpoint aktif pada `http://127.0.0.1:8081`)*
 2. Jalankan WebSocket Server (`https://github.com/Blues24/alosaurus-wss`):
    ```powershell
    cd alosaurus-wss
    node server.js
    ```
+   *(Endpoint aktif pada `ws://127.0.0.1:8080/ws`)*
 3. Compile & jalankan Client-Tier di folder ini (`https://github.com/Blues24/alosaurus-client-tier`):
-   ```powershell
-   cd alosaurus-client-tier
-   $sources = Get-ChildItem -Recurse src -Filter *.java | Select-Object -ExpandProperty FullName
-   javac -encoding UTF-8 -cp "lib/*" -d bin $sources
-   java -cp "bin;lib/*" AlosaurusApp
-   ```
+   Tidak memerlukan argumen CLI. URL default sudah mengarah ke `http://127.0.0.1:8081` dan `ws://127.0.0.1:8080/ws`.
+   - **Linux/macOS (build fat JAR lalu jalankan):**
+     ```bash
+     ./run.sh
+     java -jar dist/alosaurus-client.jar
+     ```
+   - **Windows (PowerShell):**
+     ```powershell
+     cd alosaurus-client-tier
+     $sources = Get-ChildItem -Recurse src -Filter *.java | Select-Object -ExpandProperty FullName
+     javac -encoding UTF-8 -cp "lib/*" -d bin $sources
+     java -cp "bin;lib/*" AlosaurusApp
+     ```
+   - *(Opsional)* Override URL lewat `-Dalosaurus.api.baseUrl=...` / `ALOSAURUS_API_BASE_URL` dan `-Dalosaurus.ws.url=...` / `ALOSAURUS_WS_URL`.

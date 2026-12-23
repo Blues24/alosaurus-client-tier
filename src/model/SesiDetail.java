@@ -10,7 +10,7 @@ import com.google.gson.annotations.SerializedName;
  * sehingga sesiId WAJIB selalu dipertahankan dari list/URL parameter di sisi client.
  */
 public class SesiDetail {
-    @SerializedName(value = "sesi_id", alternate = { "id_sesi_lelang", "sesiId" })
+    @SerializedName(value = "sesi_id", alternate = { "id", "id_sesi_lelang", "sesiId" })
     private long sesiId;
 
     @SerializedName(value = "id_kurasi_lot", alternate = { "idKurasiLot" })

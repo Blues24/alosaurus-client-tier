@@ -35,7 +35,14 @@ public class LoadAllReferensiWorker extends AbstractProgressWorker<LoadAllRefere
     public LoadAllReferensiWorker(Component parent, JProgressBar progressBar,
                                   ReferensiApiClient refClient, SellerApiClient sellerClient,
                                   ItemApiClient itemClient, Consumer<ReferensiBundle> onSuccess) {
-        super(parent, progressBar, "Memuat master referensi...", "Referensi dimuat", onSuccess);
+        this(parent, progressBar, refClient, sellerClient, itemClient, onSuccess, null);
+    }
+
+    public LoadAllReferensiWorker(Component parent, JProgressBar progressBar,
+                                  ReferensiApiClient refClient, SellerApiClient sellerClient,
+                                  ItemApiClient itemClient, Consumer<ReferensiBundle> onSuccess,
+                                  Consumer<Throwable> onError) {
+        super(parent, progressBar, "Memuat master referensi...", "Referensi dimuat", onSuccess, onError);
         this.refClient = refClient;
         this.sellerClient = sellerClient;
         this.itemClient = itemClient;

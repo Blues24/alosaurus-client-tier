@@ -154,7 +154,12 @@ public class ItemDialog extends JDialog {
         }
 
         try {
-            double harga = Double.parseDouble(hargaStr);
+            double harga = Double.parseDouble(hargaStr.replace(',', '.'));
+            if (!Double.isFinite(harga) || harga < 0) {
+                JOptionPane.showMessageDialog(this, "Harga Dasar harus berupa angka non-negatif yang valid.",
+                        "Validasi", JOptionPane.WARNING_MESSAGE);
+                return null;
+            }
             item.setKodeItem(kode);
             item.setNamaItem(nama);
             item.setIdSeller(seller.getIdSeller());

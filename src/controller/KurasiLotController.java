@@ -161,7 +161,7 @@ public class KurasiLotController implements RealtimeEventListener {
     private void openKurasiDialog(KurasiLot toEdit) {
         if (jalurList.isEmpty() || sellerLookup.isEmpty() || itemLookup.isEmpty()) {
             JOptionPane.showMessageDialog(mainFrame,
-                    "Master Jalur, Seller, atau Item belum termuat. Pastikan API PHP & MySQL aktif.",
+                    "Master Jalur, Seller, atau Item belum termuat. Pastikan API Go & MySQL aktif.",
                     "Perhatian", JOptionPane.WARNING_MESSAGE);
             return;
         }

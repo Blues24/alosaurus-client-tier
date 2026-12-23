@@ -225,7 +225,7 @@ public class ItemController implements RealtimeEventListener {
     private void openItemDialog(Item itemToEdit) {
         if (sellerLookup.isEmpty() || kategoriList.isEmpty()) {
             JOptionPane.showMessageDialog(mainFrame,
-                    "Data Seller atau Master Referensi belum termuat. Pastikan API PHP & MySQL aktif.",
+                    "Data Seller atau Master Referensi belum termuat. Pastikan API Go & MySQL aktif.",
                     "Perhatian", JOptionPane.WARNING_MESSAGE);
             return;
         }

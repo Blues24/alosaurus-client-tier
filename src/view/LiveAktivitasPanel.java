@@ -34,7 +34,7 @@ import javax.swing.table.TableRowSorter;
 
 import com.google.gson.JsonObject;
 
-import api.AlosaurusWebSocketClient;
+import config.Modul34Config;
 import api.Modul56ApiClient;
 import controller.LiveAktivitasController;
 import model.KlaimFlashSale;
@@ -47,7 +47,7 @@ import view.ui.RoundedPanel;
 import view.ui.StatusBadge;
 
 public class LiveAktivitasPanel extends JPanel {
-    private static final String DEFAULT_WS_URL = "ws://localhost:3000";
+    private static final String DEFAULT_WS_URL = Modul34Config.WS_URL;
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final String TAB_BID = "BID";
@@ -88,7 +88,7 @@ public class LiveAktivitasPanel extends JPanel {
     private final JTextField txtNominalBid = new JTextField("1000000", 12);
     private final JButton btnKirimBid = new JButton("Kirim Bid");
 
-    private final JLabel lblStatusInfo = new JLabel("Siap. Klik \"Refresh Data\" untuk memuat dari API Go (localhost:8081).");
+    private final JLabel lblStatusInfo = new JLabel("Siap. Klik \"Refresh Data\" untuk memuat dari API Go (" + Modul34Config.API_BASE_URL + ").");
     private boolean compactMode = false;
 
     public LiveAktivitasPanel() {
@@ -183,7 +183,7 @@ public class LiveAktivitasPanel extends JPanel {
     }
 
     private String apiClientHint() {
-        return api.ApiClient.BASE_URL + " | WS: " + DEFAULT_WS_URL;
+        return controller.getApiBaseUrl() + " | WS: " + DEFAULT_WS_URL;
     }
 
     private void rebuildSummaryGrid(boolean compact) {
@@ -483,7 +483,7 @@ public class LiveAktivitasPanel extends JPanel {
 
     private void connectWebSocket() {
         wsStatusBadge.updateBadge("• WS: Connecting...", ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
-        controller.connectWebSocket(DEFAULT_WS_URL, new AlosaurusWebSocketClient.EventListener() {
+        controller.connectWebSocket(DEFAULT_WS_URL, new LiveAktivitasController.EventListener() {
             @Override
             public void onConnected() {
                 wsConnected = true;

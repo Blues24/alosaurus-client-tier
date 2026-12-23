@@ -192,7 +192,7 @@ public class BidderSesiWorker<T> extends SwingWorker<T, Void> {
     public static void showIndonesianErrorDialog(Component parent, Throwable error) {
         if (error instanceof ApiException apiEx) {
             int msgType = switch (apiEx.getStatusCode()) {
-                case 400, 401, 402, 403, 404, 409, 422 -> JOptionPane.WARNING_MESSAGE;
+                case 400, 401, 402, 403, 404, 409, 413, 422 -> JOptionPane.WARNING_MESSAGE;
                 default -> JOptionPane.ERROR_MESSAGE;
             };
             JOptionPane.showMessageDialog(parent, apiEx.getMessage(), apiEx.getDialogTitle(), msgType);

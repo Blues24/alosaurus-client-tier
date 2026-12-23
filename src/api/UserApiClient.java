@@ -36,7 +36,8 @@ public class UserApiClient extends ApiClient {
 
     public List<Bidder> getBidders() throws Exception {
         Type type = new TypeToken<ApiResponse<List<Bidder>>>() {}.getType();
-        return sendAndParse(requestBuilder("/user/bidders").GET().build(), type);
+        List<Bidder> bidders = sendAndParse(requestBuilder("/user/bidders").GET().build(), type);
+        return bidders != null ? bidders : List.of();
     }
 
     public Bidder getProfile(int idBidder) throws Exception {

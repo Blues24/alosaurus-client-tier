@@ -19,6 +19,7 @@ public final class Modul34ErrorTranslator {
             case 403 -> "Akses Ditolak (403)";
             case 404 -> "Data Tidak Ditemukan (404)";
             case 409 -> "Konflik Status Sesi (409)";
+            case 413 -> "Payload Terlalu Besar (413)";
             case 422 -> "Nominal Tidak Valid (422)";
             case 500 -> "Error Server (500)";
             default -> "Kesalahan API (" + statusCode + ")";
@@ -30,9 +31,10 @@ public final class Modul34ErrorTranslator {
             case 400 -> "Input yang dikirim tidak valid. Periksa kembali kolom formulir Anda.";
             case 401 -> "Sesi login telah berakhir atau token tidak valid. Silakan login ulang.";
             case 402 -> "Saldo tersedia bidder tidak mencukupi untuk memproses operasi ini.";
-            case 403 -> "Akses ditolak. Fitur ini hanya tersedia untuk akun dengan role operator atau admin.";
+            case 403 -> "Akses ditolak. Pastikan akun aktif, memiliki izin yang sesuai, dan bukan seller lot sendiri.";
             case 404 -> "Data yang diminta tidak ditemukan di server.";
             case 409 -> "Sesi lelang sudah tidak aktif atau sudah pernah difinalisasi.";
+            case 413 -> "Ukuran data yang dikirim melebihi batas maksimum server (1 MB).";
             case 422 -> "Nominal yang dimasukkan tidak valid atau tidak memenuhi ketentuan minimum.";
             case 500 -> "Terjadi kesalahan internal pada server backend.";
             default -> "Permintaan ke server gagal dengan kode HTTP " + statusCode + ".";

@@ -13,8 +13,10 @@ import java.util.StringJoiner;
 
 import com.google.gson.Gson;
 
+import config.Modul34Config;
+
 public class ApiClient {
-    public static final String BASE_URL = "http://localhost:8081";
+    public static final String BASE_URL = Modul34Config.API_BASE_URL;
 
     protected final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))

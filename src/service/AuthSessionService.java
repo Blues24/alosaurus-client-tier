@@ -12,9 +12,16 @@ import model.Bidder;
  * sama-sama dapat mengamati perubahan login/logout/401 secara thread-safe.
  */
 public class AuthSessionService {
+    private static final AuthSessionService SHARED = new AuthSessionService();
+
     private volatile String bearerToken;
     private volatile Bidder activeBidder;
     private final List<Consumer<Bidder>> listeners = new CopyOnWriteArrayList<>();
+
+    /** Sesi bersama lintas role/frame selama aplikasi berjalan. */
+    public static AuthSessionService getShared() {
+        return SHARED;
+    }
 
     public String getBearerToken() {
         return bearerToken;

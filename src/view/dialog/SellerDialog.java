@@ -2,6 +2,7 @@ package view.dialog;
 
 import java.awt.Dimension;
 import java.awt.Font;
+import java.util.Locale;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -36,7 +37,7 @@ public class SellerDialog extends JDialog {
             namaField.setText(sellerToEdit.getNamaSeller());
             kontakField.setText(sellerToEdit.getKontak());
             statusCombo.setSelectedItem(sellerToEdit.getStatusVerifikasi());
-            ratingField.setText(String.format("%.1f", sellerToEdit.getRating()));
+            ratingField.setText(String.format(Locale.ROOT, "%.1f", sellerToEdit.getRating()));
         }
     }
 
@@ -75,7 +76,10 @@ public class SellerDialog extends JDialog {
             return null;
         }
         try {
-            double rating = Double.parseDouble(ratingField.getText().trim());
+            double rating = Double.parseDouble(ratingField.getText().trim().replace(',', '.'));
+            if (!Double.isFinite(rating)) {
+                throw new NumberFormatException("Non-finite rating");
+            }
             seller.setNamaSeller(namaField.getText().trim());
             seller.setKontak(kontakField.getText().trim());
             seller.setStatusVerifikasi((String) statusCombo.getSelectedItem());

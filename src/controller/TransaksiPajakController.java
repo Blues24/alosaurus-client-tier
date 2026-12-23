@@ -320,8 +320,11 @@ public class TransaksiPajakController {
                     if (tx != null && tx.getId() > 0) {
                         panel.getLookupEscrowIdField().setText(String.valueOf(tx.getId()));
                     }
-                    panel.showSettlementBanner("Sesi #" + sesiId + " berhasil difinalisasi • "
-                            + (tx != null && tx.getKodeTransaksi() != null ? tx.getKodeTransaksi() : "Escrow tersimpan"));
+                    String statusMsg = tx == null
+                            ? "Sesi #" + sesiId + " selesai tanpa pemenang (tidak ada transaksi escrow)"
+                            : "Sesi #" + sesiId + " berhasil difinalisasi • "
+                                    + (tx.getKodeTransaksi() != null ? tx.getKodeTransaksi() : "Escrow #" + tx.getId());
+                    panel.showSettlementBanner(statusMsg);
                     if (onSettledSuccess != null) {
                         onSettledSuccess.run();
                     }

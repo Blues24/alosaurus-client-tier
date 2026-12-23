@@ -551,6 +551,12 @@ public class BidderSesiController {
 
     /** Memanggil live endpoint GET /api/v1/auctions. */
     public void loadActiveAuctions() {
+        if (!sessionService.isAuthenticated()) {
+            sesiPage = 1;
+            sesiTotalPages = 1;
+            sesiPanel.setSessions(List.of(), 0, 1, 1);
+            return;
+        }
         if (activeSesiWorker != null && !activeSesiWorker.isDone()) {
             activeSesiWorker.cancel(true);
         }

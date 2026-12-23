@@ -15,24 +15,35 @@ import com.google.gson.JsonParser;
 
 import api.ItemApiClient;
 import api.KurasiApiClient;
+import api.Modul34ApiClient;
+import api.Modul34AuthApi;
+import api.Modul34BidderApi;
+import api.Modul34SesiApi;
+import api.Modul34TransaksiApi;
 import api.RealtimeEventListener;
 import api.ReferensiApiClient;
 import api.SellerApiClient;
 import api.WebSocketClientHandler;
+import config.Modul34Config;
+import service.AuthSessionService;
 import view.MainFrame;
 
 public class MainController {
-    private static final String WS_URI = "ws://localhost:3000";
+    private static final String WS_URI = Modul34Config.WS_URL;
 
     private final MainFrame mainFrame;
     private final ReferensiController referensiController;
     private final SellerController sellerController;
     private final ItemController itemController;
     private final KurasiLotController kurasiLotController;
+    private final BidderSesiController bidderSesiController;
+    private final TransaksiPajakController transaksiPajakController;
 
     private final List<RealtimeEventListener> realtimeListeners = new ArrayList<>();
     private final DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm:ss");
     private WebSocketClientHandler wsClient;
+    private boolean modul3Loaded = false;
+    private boolean modul4Loaded = false;
 
     public MainController(MainFrame mainFrame) {
         this(mainFrame, null);
@@ -51,9 +62,25 @@ public class MainController {
         this.itemController = new ItemController(mainFrame, itemClient);
         this.kurasiLotController = new KurasiLotController(mainFrame, kurasiClient);
 
+        // Inject narrow ISP interfaces (auth, bidder, sesi, transaksi) with shared session across role switches
+        Modul34ApiClient modul34Api = new Modul34ApiClient(
+                Modul34Config.API_BASE_URL, AuthSessionService.getShared());
+        AuthSessionService sessionService = modul34Api.getSessionService();
+        Modul34AuthApi authApi = modul34Api;
+        Modul34BidderApi bidderApi = modul34Api;
+        Modul34SesiApi sesiApi = modul34Api;
+        Modul34TransaksiApi transaksiApi = modul34Api;
+        this.bidderSesiController = new BidderSesiController(
+                mainFrame.getBidderPanel(),
+                mainFrame.getSesiLelangPanel(),
+                sessionService, authApi, bidderApi, sesiApi);
+        this.transaksiPajakController = new TransaksiPajakController(
+                mainFrame.getTransaksiPajakPanel(),
+                sessionService, transaksiApi);
+
         if (onLogoutRole != null) {
             mainFrame.getLogoutRoleButton().addActionListener(e -> {
-                if (wsClient != null) wsClient.shutdown();
+                shutdownAll();
                 onLogoutRole.run();
             });
         }
@@ -83,14 +110,46 @@ public class MainController {
             kurasiLotController.loadQueue();
         });
 
+        bidderSesiController.setOnSettleRequested(sesi -> {
+            mainFrame.showCard(MainFrame.CARD_TRANSAKSI_PAJAK);
+            transaksiPajakController.prepareSettlementFromSession(sesi);
+        });
+        bidderSesiController.setOnAuctionSettledCallback(() -> {
+            if (modul4Loaded) transaksiPajakController.loadEscrowPage();
+        });
+        transaksiPajakController.setOnSettledSuccess(() -> {
+            if (modul3Loaded) bidderSesiController.loadSesiPaginated();
+        });
+
+        mainFrame.setOnCardOpened(cardKey -> {
+            if (MainFrame.CARD_USER_SESI.equals(cardKey) && !modul3Loaded) {
+                modul3Loaded = true;
+                bidderSesiController.connectWebSocket();
+                bidderSesiController.loadBidders();
+                if (AuthSessionService.getShared().isAuthenticated()) {
+                    bidderSesiController.loadSesiPaginated();
+                }
+            } else if (MainFrame.CARD_TRANSAKSI_PAJAK.equals(cardKey) && !modul4Loaded) {
+                modul4Loaded = true;
+                transaksiPajakController.loadAll();
+            }
+        });
+
         mainFrame.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
-                if (wsClient != null) {
-                    wsClient.shutdown();
-                }
+                shutdownAll();
             }
         });
+    }
+
+    private void shutdownAll() {
+        mainFrame.getLiveAktivitasPanel().disconnectWebSocket();
+        bidderSesiController.shutdown();
+        transaksiPajakController.shutdown();
+        if (wsClient != null) {
+            wsClient.shutdown();
+        }
     }
 
     private void registerRealtimeListeners() {

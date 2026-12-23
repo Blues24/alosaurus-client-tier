@@ -6,6 +6,7 @@ import java.net.URI;
 import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CancellationException;
 
 import javax.swing.JButton;
 import javax.swing.JOptionPane;
@@ -22,6 +23,7 @@ import api.UserApiClient;
 import api.UserApiClient.BidActionResult;
 import api.UserApiClient.FlashSaleResult;
 import api.WebSocketClientHandler;
+import config.Modul34Config;
 import model.BidEntry;
 import model.Bidder;
 import model.EscrowMutation;
@@ -29,12 +31,14 @@ import model.PageResult;
 import model.PaginationMeta;
 import model.UserLotItem;
 import model.UserTransaction;
+import service.FeeCalculationService;
+import service.FeeCalculationService.FeeBreakdown;
 import view.dialog.TopUpDialog;
 import view.user.UserCatalogPanel;
 import view.user.UserFrame;
 
 public class UserController {
-    private static final String WS_URI = "ws://localhost:3000";
+    private static final String WS_URI = Modul34Config.WS_URL;
 
     private final UserFrame frame;
     private final UserApiClient apiClient = new UserApiClient();
@@ -47,6 +51,7 @@ public class UserController {
     private String jalurFilter = "ALL";
     private final Timer searchTimer;
     private WebSocketClientHandler wsClient;
+    private SwingWorker<PageResult<UserLotItem>, Void> activeCatalogWorker;
 
     private final NumberFormat rupiahFormat = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
 
@@ -167,21 +172,28 @@ public class UserController {
             }
             @Override protected void done() {
                 try {
-                    activeBidder = get();
-                    frame.updateBidderInfo(activeBidder);
+                    Bidder profile = get();
+                    if (profile != null) {
+                        activeBidder = profile;
+                        frame.updateBidderInfo(activeBidder);
+                    }
                 } catch (Exception ignored) {}
             }
         }.execute();
     }
 
     private void loadCatalog() {
+        if (activeCatalogWorker != null && !activeCatalogWorker.isDone()) {
+            activeCatalogWorker.cancel(true);
+        }
         frame.getProgressBar().setIndeterminate(true);
         frame.getProgressBar().setString("Memuat katalog lot...");
-        new SwingWorker<PageResult<UserLotItem>, Void>() {
+        activeCatalogWorker = new SwingWorker<PageResult<UserLotItem>, Void>() {
             @Override protected PageResult<UserLotItem> doInBackground() throws Exception {
                 return apiClient.findCatalog(searchKeyword, jalurFilter, catalogPage, 24);
             }
             @Override protected void done() {
+                if (isCancelled()) return;
                 frame.getProgressBar().setIndeterminate(false);
                 try {
                     PageResult<UserLotItem> res = get();
@@ -195,11 +207,13 @@ public class UserController {
                         frame.getCatalogPanel().getNextPageBtn().setEnabled(meta.getPage() < catalogTotalPages);
                     }
                     frame.getProgressBar().setString("Katalog siap");
+                } catch (CancellationException ignored) {
                 } catch (Exception ex) {
                     frame.getProgressBar().setString("Gagal memuat katalog");
                 }
             }
-        }.execute();
+        };
+        activeCatalogWorker.execute();
     }
 
     private void loadDefaultAuctionLot() {
@@ -288,9 +302,13 @@ public class UserController {
                 frame.getProgressBar().setIndeterminate(false);
                 try {
                     BidActionResult res = get();
-                    activeBidder = res.bidder;
-                    frame.updateBidderInfo(activeBidder);
-                    frame.getLiveAuctionRoomPanel().updateBidFeed(res.harga_saat_ini, res.pemenang_sementara, res.bids);
+                    if (res != null && res.bidder != null) {
+                        activeBidder = res.bidder;
+                        frame.updateBidderInfo(activeBidder);
+                    }
+                    if (res != null) {
+                        frame.getLiveAuctionRoomPanel().updateBidFeed(res.harga_saat_ini, res.pemenang_sementara, res.bids);
+                    }
                     frame.getProgressBar().setString("Bid terkirim");
                 } catch (Exception ex) {
                     frame.getProgressBar().setString("Bid ditolak");
@@ -303,14 +321,17 @@ public class UserController {
 
     private void buyFlashSaleItem(UserLotItem item) {
         long harga = item.getHargaDasar();
-        long biaya = Math.round(harga * 0.05);
-        long pajak = Math.round(harga * 0.12);
-        long total = harga + biaya + pajak;
+        // shortcut: tarif PPN 12% masih mengikuti angka lama, ganti dari API pengaturan bila backend menyediakan.
+        FeeBreakdown fees = FeeCalculationService.computeFees(
+                harga, Modul34Config.DEFAULT_PLATFORM_FEE_PCT,
+                FeeCalculationService.DASAR_HARGA_TERBENTUK, 12.0, 0L);
+        long biayaDanPajak = fees.biayaAplikasi + fees.nominalPajak;
+        long total = harga + biayaDanPajak;
 
         int confirm = JOptionPane.showConfirmDialog(frame,
                 "Beli langsung " + item.getNamaItem() + "?\n"
                         + "Harga Item: " + rupiahFormat.format(harga) + "\n"
-                        + "Biaya Aplikasi (5%) + PPN (12%): " + rupiahFormat.format(biaya + pajak) + "\n"
+                        + "Biaya Aplikasi (5%) + PPN (12%): " + rupiahFormat.format(biayaDanPajak) + "\n"
                         + "Total Potong Saldo: " + rupiahFormat.format(total),
                 "Konfirmasi Pembelian Flash Sale", JOptionPane.YES_NO_OPTION);
         if (confirm != JOptionPane.YES_OPTION) return;
@@ -325,14 +346,18 @@ public class UserController {
                 frame.getProgressBar().setIndeterminate(false);
                 try {
                     FlashSaleResult res = get();
-                    activeBidder = res.bidder;
-                    frame.updateBidderInfo(activeBidder);
+                    if (res != null && res.bidder != null) {
+                        activeBidder = res.bidder;
+                        frame.updateBidderInfo(activeBidder);
+                    }
                     loadCatalog();
                     loadFeaturedFlashSale();
-                    frame.getProgressBar().setString("Transaksi berhasil: " + res.kode_transaksi);
+                    String kode = res != null ? res.kode_transaksi : "-";
+                    int stok = res != null ? res.stok_tersisa : 0;
+                    frame.getProgressBar().setString("Transaksi berhasil: " + kode);
                     JOptionPane.showMessageDialog(frame,
-                            "Pembelian berhasil!\nKode Transaksi: " + res.kode_transaksi
-                                    + "\nStok tersisa: " + res.stok_tersisa,
+                            "Pembelian berhasil!\nKode Transaksi: " + kode
+                                    + "\nStok tersisa: " + stok,
                             "Sukses", JOptionPane.INFORMATION_MESSAGE);
                 } catch (Exception ex) {
                     frame.getProgressBar().setString("Pembelian gagal");
@@ -358,8 +383,11 @@ public class UserController {
             @Override protected void done() {
                 frame.getProgressBar().setIndeterminate(false);
                 try {
-                    activeBidder = get();
-                    frame.updateBidderInfo(activeBidder);
+                    Bidder updated = get();
+                    if (updated != null) {
+                        activeBidder = updated;
+                        frame.updateBidderInfo(activeBidder);
+                    }
                     loadMutasi();
                     frame.getProgressBar().setString("Top-Up berhasil");
                     JOptionPane.showMessageDialog(frame,
@@ -424,8 +452,11 @@ public class UserController {
                         String item = data.has("nama_item") ? data.get("nama_item").getAsString() : "";
                         frame.getLiveAuctionRoomPanel().pushActivityTicker("BID_MASUK",
                                 bName + " menawar " + rupiahFormat.format(nom) + " pada Lot #" + lotId + " (" + item + ")");
+                        UserLotItem active = frame.getLiveAuctionRoomPanel().getActiveAuctionLot();
+                        if (active != null && (lotId <= 0 || lotId == active.getIdKurasiLot())) {
+                            refreshActiveLotBids();
+                        }
                         refreshProfile();
-                        refreshActiveLotBids();
                         loadCatalog();
                     }
                     case "STOK_UPDATE" -> {
@@ -451,6 +482,11 @@ public class UserController {
     }
 
     private void shutdownWs() {
+        searchTimer.stop();
+        if (activeCatalogWorker != null && !activeCatalogWorker.isDone()) {
+            activeCatalogWorker.cancel(true);
+        }
+        frame.getLiveAuctionRoomPanel().stopTimer();
         if (wsClient != null) {
             wsClient.shutdown();
         }

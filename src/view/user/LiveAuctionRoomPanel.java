@@ -266,8 +266,15 @@ public class LiveAuctionRoomPanel extends JPanel {
     public void updateBidFeed(long highestPrice, String winnerName, List<BidEntry> bids) {
         highestBidderLabel.setText("Penawar tertinggi saat ini: " + winnerName);
         highestBidPriceLabel.setText(rupiahFormat.format(highestPrice));
-        bidInputField.setText(String.valueOf(highestPrice + 50_000));
+        if (!bidInputField.hasFocus()) {
+            long increment = activeAuctionLot != null ? activeAuctionLot.getKelipatanBid() : 50_000L;
+            bidInputField.setText(String.valueOf(highestPrice + increment));
+        }
         bidTableModel.setRows(bids);
+    }
+
+    public void stopTimer() {
+        countdownTimer.stop();
     }
 
     public void setFeaturedFlashSale(UserLotItem item) {

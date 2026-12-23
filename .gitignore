@@ -9,7 +9,9 @@
 
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
-
+*.sh
+test/
+dist/
 # Package Files #
 bin
 bin/*

@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -29,6 +30,7 @@ import config.Modul34Config;
 import model.Bidder;
 import model.JenisPajak;
 import model.MetodePembayaran;
+import model.RiwayatBid;
 import model.SesiDetail;
 import model.SesiLelang;
 import model.TransaksiEscrow;
@@ -83,7 +85,32 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
 
     public static class LoginResult {
         public String token;
+        public String expiry;
         public Bidder bidder;
+    }
+
+    public static class BidPlacedResult {
+        public long sesi_id;
+        public long bidder_id;
+        public long amount;
+        public Long previous_winner;
+        public Instant extended_until;
+    }
+
+    @Override
+    public CompletableFuture<Boolean> healthCheckAsync() {
+        HttpRequest req = requestBuilder("/health", false).GET().build();
+        return sendRawAsync(req).thenApply(resp -> {
+            if (resp.body == null || resp.body.isBlank()) return true;
+            try {
+                JsonElement el = JsonParser.parseString(resp.body);
+                if (el.isJsonObject()) {
+                    String status = getString(el.getAsJsonObject(), "status");
+                    return status == null || "ok".equalsIgnoreCase(status);
+                }
+            } catch (Exception ignored) {}
+            return true;
+        });
     }
 
     @Override
@@ -107,6 +134,7 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
             if (data != null && data.isJsonObject()) {
                 JsonObject obj = data.getAsJsonObject();
                 res.token = getString(obj, "token", "access_token", "accessToken", "jwt");
+                res.expiry = getString(obj, "expiry", "expires_at", "expiresAt");
                 if (obj.has("bidder") && obj.get("bidder").isJsonObject()) {
                     res.bidder = gson.fromJson(obj.get("bidder"), Bidder.class);
                 } else if (obj.has("user") && obj.get("user").isJsonObject()) {
@@ -156,33 +184,77 @@ public class Modul34ApiClient implements Modul34AuthApi, Modul34BidderApi, Modul
         });
     }
 
-    /** Operator/Admin only — idempotent settlement menjadi transaksi_escrow. */
+    @Override
+    public CompletableFuture<BidPlacedResult> placeBidAsync(long sesiId, long amount) {
+        if (sesiId <= 0) {
+            return invalidIdFuture("ID sesi lelang");
+        }
+        if (amount <= 0) {
+            return CompletableFuture.failedFuture(new ApiException(422, "Nominal bid harus lebih besar dari 0."));
+        }
+        Map<String, Object> body = Map.of("amount", amount);
+        HttpRequest req = requestBuilder("/api/v1/auctions/" + sesiId + "/bids", true)
+                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+                .build();
+        return sendRawAsync(req).thenApply(resp -> parseObject(resp.statusCode, resp.body, BidPlacedResult.class));
+    }
+
+    @Override
+    public CompletableFuture<List<RiwayatBid>> getAuctionBidsAsync(long sesiId) {
+        if (sesiId <= 0) {
+            return invalidIdFuture("ID sesi lelang");
+        }
+        HttpRequest req = requestBuilder("/api/v1/auctions/" + sesiId + "/bids", true).GET().build();
+        Type listType = new TypeToken<List<RiwayatBid>>() {}.getType();
+        return sendRawAsync(req).thenApply(resp -> parseList(resp.statusCode, resp.body, listType));
+    }
+
+    /** Operator/Admin only — idempotent settlement menjadi transaksi_escrow (body kosong sesuai kontrak backend Go). */
     @Override
     public CompletableFuture<TransaksiEscrow> settleAuctionAsync(long sesiId, Long idMetodePembayaran,
                                                                  Long idJenisPajak, String catatan) {
         if (sesiId <= 0) {
             return invalidIdFuture("ID sesi lelang");
         }
-        Map<String, Object> body = new LinkedHashMap<>();
-        if (idMetodePembayaran != null && idMetodePembayaran > 0) {
-            body.put("id_metode_pembayaran", idMetodePembayaran);
-        }
-        if (idJenisPajak != null && idJenisPajak > 0) {
-            body.put("id_jenis_pajak", idJenisPajak);
-        }
-        if (catatan != null && !catatan.isBlank()) {
-            body.put("catatan_transaksi", catatan.trim());
-        }
         HttpRequest req = requestBuilder("/api/v1/auctions/" + sesiId + "/settle", true)
-                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
+                .POST(HttpRequest.BodyPublishers.noBody())
                 .build();
-        return sendRawAsync(req).thenApply(resp -> {
-            TransaksiEscrow tx = parseObject(resp.statusCode, resp.body, TransaksiEscrow.class);
-            if (tx != null && tx.getIdSesiLelang() == 0) {
-                tx.setIdSesiLelang(sesiId);
+        return sendRawAsync(req).thenApply(resp ->
+                parseSettlePayload(sesiId, unwrapDataElement(resp.statusCode, resp.body), gson));
+    }
+
+    /** Parse response settle backend Go: {transaksi_id, sesi_id, winner_id, transaksi, no_winner}. */
+    public static TransaksiEscrow parseSettlePayload(long fallbackSesiId, JsonElement data, Gson gson) {
+        if (data == null || data.isJsonNull()) {
+            return null;
+        }
+        if (data.isJsonObject()) {
+            JsonObject obj = data.getAsJsonObject();
+            if (obj.has("no_winner") && obj.get("no_winner").isJsonPrimitive() && obj.get("no_winner").getAsBoolean()) {
+                return null;
+            }
+            TransaksiEscrow tx;
+            if (obj.has("transaksi") && obj.get("transaksi").isJsonObject()) {
+                tx = gson.fromJson(obj.get("transaksi"), TransaksiEscrow.class);
+            } else {
+                tx = gson.fromJson(obj, TransaksiEscrow.class);
+            }
+            if (tx == null) {
+                tx = new TransaksiEscrow();
+            }
+            if (tx.getId() == 0 && obj.has("transaksi_id") && obj.get("transaksi_id").isJsonPrimitive()) {
+                tx.setId(safeLong(obj.get("transaksi_id"), 0L));
+            }
+            if (tx.getIdSesiLelang() == 0) {
+                long sid = obj.has("sesi_id") ? safeLong(obj.get("sesi_id"), fallbackSesiId) : fallbackSesiId;
+                tx.setIdSesiLelang(sid);
+            }
+            if (tx.getIdBidder() == 0 && obj.has("winner_id") && obj.get("winner_id").isJsonPrimitive()) {
+                tx.setIdBidder(safeLong(obj.get("winner_id"), 0L));
             }
             return tx;
-        });
+        }
+        return null;
     }
 
     /** Operator/Admin only — mengambil satu record transaksi_escrow berdasarkan ID. */

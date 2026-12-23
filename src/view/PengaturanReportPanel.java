@@ -25,6 +25,7 @@ import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
 
 import api.Modul56ApiClient;
+import config.Modul34Config;
 import controller.PengaturanReportController;
 import model.LogReport;
 import model.PengaturanSistem;
@@ -72,7 +73,7 @@ public class PengaturanReportPanel extends JPanel {
 
     private final JLabel lblCountPengaturan = new JLabel("0 Parameter");
     private final JLabel lblCountLog = new JLabel("0 Log");
-    private final JLabel lblStatus = new JLabel("Siap. Klik \"Refresh Data\" untuk memuat dari API Go (localhost:8081).");
+    private final JLabel lblStatus = new JLabel("Siap. Klik \"Refresh Data\" untuk memuat dari API Go (" + Modul34Config.API_BASE_URL + ").");
 
     private List<PengaturanSistem> daftarPengaturan = new ArrayList<>();
     private boolean compactMode = false;

@@ -35,6 +35,10 @@ public class Modul56ApiClient extends ApiClient {
         }
     }
 
+    public String getBaseUrl() {
+        return customBaseUrl != null ? customBaseUrl : BASE_URL;
+    }
+
     private HttpRequest.Builder buildRequest(String path) {
         if (customBaseUrl == null) {
             return requestBuilder(path);

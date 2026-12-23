@@ -27,6 +27,7 @@ public class SellerController implements RealtimeEventListener {
     private int currentPage = 1;
     private int totalPages = 1;
     private final Timer searchTimer;
+    private LoadSellersWorker activeLoadWorker;
     private Runnable onSellersChanged;
 
     public SellerController(MainFrame mainFrame, SellerApiClient apiClient) {
@@ -86,10 +87,13 @@ public class SellerController implements RealtimeEventListener {
     }
 
     public void loadSellers() {
+        if (activeLoadWorker != null && !activeLoadWorker.isDone()) {
+            activeLoadWorker.cancel(true);
+        }
         String search = panel.getSearchField().getText();
         String status = (String) panel.getStatusFilter().getSelectedItem();
 
-        new LoadSellersWorker(mainFrame, mainFrame.getGlobalProgressBar(), apiClient, search, status, currentPage, 50, result -> {
+        activeLoadWorker = new LoadSellersWorker(mainFrame, mainFrame.getGlobalProgressBar(), apiClient, search, status, currentPage, 50, result -> {
             panel.getTableModel().setSellers(result.getItems());
             PaginationMeta meta = result.getPagination();
             if (meta != null) {
@@ -99,7 +103,8 @@ public class SellerController implements RealtimeEventListener {
                 panel.getPrevPageBtn().setEnabled(meta.getPage() > 1);
                 panel.getNextPageBtn().setEnabled(meta.getPage() < totalPages);
             }
-        }).execute();
+        });
+        activeLoadWorker.execute();
     }
 
     private void editSelectedSeller() {

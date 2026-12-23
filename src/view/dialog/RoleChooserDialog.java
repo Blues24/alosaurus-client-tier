@@ -25,16 +25,28 @@ public class RoleChooserDialog extends JDialog {
     private SelectedRole selectedRole = SelectedRole.NONE;
     private Bidder selectedBidder;
     private final JComboBox<Bidder> bidderCombo = new JComboBox<>();
+    private final JButton userBtn = new JButton("Masuk Bidder");
+    private final JPanel bidderArea = new JPanel(new MigLayout("insets 0, fillx", "[][grow, fill]"));
+    private String loadError;
 
-    public RoleChooserDialog(JFrame owner, List<Bidder> bidders) {
-        super(owner, "ALOSAURUS — Pilih Mode / Ganti Role", true);
-        if (bidders != null) {
-            bidders.forEach(bidderCombo::addItem);
-        }
-        setupUI();
+    public RoleChooserDialog(JFrame owner) {
+        this(owner, null, null, true);
     }
 
-    private void setupUI() {
+    public RoleChooserDialog(JFrame owner, List<Bidder> bidders) {
+        this(owner, bidders, null, false);
+    }
+
+    public RoleChooserDialog(JFrame owner, List<Bidder> bidders, String loadError) {
+        this(owner, bidders, loadError, false);
+    }
+
+    private RoleChooserDialog(JFrame owner, List<Bidder> bidders, String loadError, boolean loading) {
+        super(owner, "ALOSAURUS — Pilih Mode / Ganti Role", true);
+        setupUI(bidders, loadError, loading);
+    }
+
+    private void setupUI(List<Bidder> bidders, String loadError, boolean loading) {
         getContentPane().setBackground(ModernColors.CANVAS_BG);
         setLayout(new MigLayout("fill, insets 22, wrap 1", "[grow, fill]", "[]6[]16[]12[]"));
 
@@ -83,20 +95,25 @@ public class RoleChooserDialog extends JDialog {
         userInfo.add(uTitle);
         userInfo.add(uSub);
 
-        JButton userBtn = new JButton("Masuk Bidder");
         userBtn.setBackground(ModernColors.PRIMARY);
         userBtn.setForeground(Color.WHITE);
         userBtn.setFont(userBtn.getFont().deriveFont(Font.BOLD));
         userBtn.addActionListener(e -> {
-            selectedBidder = (Bidder) bidderCombo.getSelectedItem();
+            Bidder chosen = (Bidder) bidderCombo.getSelectedItem();
+            if (chosen == null) {
+                return;
+            }
+            selectedBidder = chosen;
             selectedRole = SelectedRole.USER;
             dispose();
         });
 
         userCard.add(userInfo, "left, growx");
         userCard.add(userBtn, "right, h 36!");
-        userCard.add(new JLabel("Pilih Akun Bidder:"), "span 2, split 2, gaptop 8");
-        userCard.add(bidderCombo, "growx");
+
+        bidderArea.setOpaque(false);
+        userCard.add(bidderArea, "span 2, growx, gaptop 8");
+        renderBidderState(bidders, loadError, loading);
         add(userCard, "growx");
 
         pack();
@@ -104,6 +121,45 @@ public class RoleChooserDialog extends JDialog {
         setLocationRelativeTo(getOwner());
     }
 
+    public void setBidders(List<Bidder> bidders, String loadError) {
+        renderBidderState(bidders, loadError, false);
+    }
+
+    private void renderBidderState(List<Bidder> bidders, String loadError, boolean loading) {
+        this.loadError = loadError;
+        bidderArea.removeAll();
+        bidderCombo.removeAllItems();
+        if (loading) {
+            userBtn.setEnabled(false);
+            userBtn.setToolTipText(null);
+            JLabel loadingLabel = new JLabel("Memuat daftar bidder...");
+            loadingLabel.setFont(loadingLabel.getFont().deriveFont(Font.PLAIN, 11.5f));
+            loadingLabel.setForeground(ModernColors.TEXT_MUTED);
+            bidderArea.add(loadingLabel, "span 2");
+        } else if (bidders != null && !bidders.isEmpty()) {
+            bidders.forEach(bidderCombo::addItem);
+            userBtn.setEnabled(true);
+            userBtn.setToolTipText(null);
+            bidderArea.add(new JLabel("Pilih Akun Bidder:"));
+            bidderArea.add(bidderCombo, "growx");
+        } else {
+            userBtn.setEnabled(false);
+            String fullHint = loadError != null && !loadError.isBlank()
+                    ? "Daftar bidder gagal dimuat (" + loadError + "). Pastikan server aktif."
+                    : "Daftar bidder kosong dari server. Pastikan data bidder tersedia.";
+            String displayHint = fullHint.length() > 95 ? fullHint.substring(0, 92) + "..." : fullHint;
+            JLabel warnLabel = new JLabel(displayHint);
+            warnLabel.setToolTipText(fullHint);
+            userBtn.setToolTipText(fullHint);
+            warnLabel.setFont(warnLabel.getFont().deriveFont(Font.PLAIN, 11.5f));
+            warnLabel.setForeground(ModernColors.BADGE_AMBER_FG);
+            bidderArea.add(warnLabel, "span 2");
+        }
+        bidderArea.revalidate();
+        bidderArea.repaint();
+    }
+
     public SelectedRole getSelectedRole() { return selectedRole; }
     public Bidder getSelectedBidder() { return selectedBidder; }
+    public String getLoadError() { return loadError; }
 }

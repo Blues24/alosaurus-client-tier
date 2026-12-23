@@ -61,7 +61,7 @@ public class ReferensiController implements RealtimeEventListener {
             if (onBundleLoaded != null) {
                 onBundleLoaded.accept(bundle);
             }
-        }).execute();
+        }, err -> mainFrame.setMysqlConnected(false)).execute();
     }
 
     private void openDialog(boolean isEdit) {

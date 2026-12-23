@@ -1,29 +1,46 @@
 package controller;
 
-import api.AlosaurusWebSocketClient;
 import api.Modul56ApiClient;
+import api.WebSocketClientHandler;
+import com.google.gson.Gson;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import model.KlaimFlashSale;
 import model.MutasiEscrow;
 import model.NotifikasiLive;
 import model.RiwayatBid;
 import worker.LiveDataWorker;
 
+import javax.swing.SwingUtilities;
+import java.net.URI;
 import java.util.List;
 import java.util.function.Consumer;
 
 public class LiveAktivitasController {
+    public interface EventListener {
+        void onConnected();
+        void onDisconnected(String reason);
+        void onEvent(String eventType, JsonObject payload);
+        void onError(String message);
+    }
+
     private final Modul56ApiClient apiClient;
-    private AlosaurusWebSocketClient wsClient;
+    private final Gson gson = new Gson();
+    private WebSocketClientHandler wsClient;
 
     public LiveAktivitasController(Modul56ApiClient apiClient) {
         this.apiClient = apiClient;
     }
 
-    public void connectWebSocket(String wsUrl, AlosaurusWebSocketClient.EventListener listener) {
-        connectWebSocket(wsUrl, AlosaurusWebSocketClient.DEFAULT_MAX_RETRIES, listener);
+    public String getApiBaseUrl() {
+        return apiClient.getBaseUrl();
     }
 
-    public void connectWebSocket(String wsUrl, int maxRetries, AlosaurusWebSocketClient.EventListener listener) {
+    public void connectWebSocket(String wsUrl, EventListener listener) {
+        connectWebSocket(wsUrl, WebSocketClientHandler.DEFAULT_MAX_RETRIES, listener);
+    }
+
+    public void connectWebSocket(String wsUrl, int maxRetries, EventListener listener) {
         if (wsClient != null && wsClient.isOpen()) {
             return;
         }
@@ -31,8 +48,58 @@ public class LiveAktivitasController {
             wsClient.shutdown();
             wsClient = null;
         }
-        wsClient = new AlosaurusWebSocketClient(wsUrl, listener, maxRetries, AlosaurusWebSocketClient.DEFAULT_RETRY_DELAY_MS);
+        wsClient = new WebSocketClientHandler(
+                URI.create(wsUrl),
+                raw -> handleMessage(raw, listener),
+                connected -> {
+                    if (listener == null) return;
+                    SwingUtilities.invokeLater(() -> {
+                        if (connected) listener.onConnected();
+                        else listener.onDisconnected(null);
+                    });
+                },
+                maxRetries,
+                err -> {
+                    if (listener != null) {
+                        SwingUtilities.invokeLater(() -> listener.onError(err));
+                    }
+                });
         wsClient.connect();
+    }
+
+    private void handleMessage(String message, EventListener listener) {
+        if (listener == null || message == null || message.isBlank()) return;
+        try {
+            JsonElement parsed = gson.fromJson(message, JsonElement.class);
+            if (parsed == null || !parsed.isJsonObject()) {
+                emitFallback(message, listener);
+                return;
+            }
+            JsonObject obj = parsed.getAsJsonObject();
+            String eventName = obj.has("event") && !obj.get("event").isJsonNull()
+                    ? obj.get("event").getAsString()
+                    : (obj.has("type") && !obj.get("type").isJsonNull() ? obj.get("type").getAsString() : "notifikasi_live");
+            JsonObject payload = obj.has("data") && obj.get("data").isJsonObject()
+                    ? obj.getAsJsonObject("data")
+                    : (obj.has("payload") && obj.get("payload").isJsonObject() ? obj.getAsJsonObject("payload") : obj);
+            SwingUtilities.invokeLater(() -> listener.onEvent(eventName, payload));
+        } catch (Exception e) {
+            emitFallback(message, listener);
+        }
+    }
+
+    private void emitFallback(String rawMessage, EventListener listener) {
+        JsonObject fallback = new JsonObject();
+        fallback.addProperty("pesan", rawMessage);
+        SwingUtilities.invokeLater(() -> listener.onEvent("notifikasi_live", fallback));
+    }
+
+    private void sendEvent(String eventName, Object data) {
+        if (wsClient == null || !wsClient.isOpen()) return;
+        JsonObject packet = new JsonObject();
+        packet.addProperty("event", eventName);
+        packet.add("data", gson.toJsonTree(data));
+        wsClient.send(gson.toJson(packet));
     }
 
     public boolean isWebSocketConnected() {
@@ -65,9 +132,7 @@ public class LiveAktivitasController {
     public void kirimBid(RiwayatBid bid, Consumer<RiwayatBid> onSuccess, Consumer<Throwable> onError) {
         new LiveDataWorker<>(() -> {
             RiwayatBid saved = apiClient.createRiwayatBid(bid);
-            if (wsClient != null && wsClient.isOpen()) {
-                wsClient.sendEvent("bid_baru", saved != null ? saved : bid);
-            }
+            sendEvent("bid_baru", saved != null ? saved : bid);
             return saved;
         }, onSuccess, onError).execute();
     }
@@ -75,9 +140,7 @@ public class LiveAktivitasController {
     public void kirimKlaimFlashSale(KlaimFlashSale klaim, Consumer<KlaimFlashSale> onSuccess, Consumer<Throwable> onError) {
         new LiveDataWorker<>(() -> {
             KlaimFlashSale saved = apiClient.createKlaimFlashSale(klaim);
-            if (wsClient != null && wsClient.isOpen()) {
-                wsClient.sendEvent("klaim_flash_sale", saved != null ? saved : klaim);
-            }
+            sendEvent("klaim_flash_sale", saved != null ? saved : klaim);
             return saved;
         }, onSuccess, onError).execute();
     }
@@ -85,9 +148,7 @@ public class LiveAktivitasController {
     public void kirimNotifikasi(NotifikasiLive notif, Consumer<NotifikasiLive> onSuccess, Consumer<Throwable> onError) {
         new LiveDataWorker<>(() -> {
             NotifikasiLive saved = apiClient.createNotifikasiLive(notif);
-            if (wsClient != null && wsClient.isOpen()) {
-                wsClient.sendEvent("notifikasi_live", saved != null ? saved : notif);
-            }
+            sendEvent("notifikasi_live", saved != null ? saved : notif);
             return saved;
         }, onSuccess, onError).execute();
     }

@@ -10,6 +10,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -17,8 +18,10 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.JTabbedPane;
 import javax.swing.SwingConstants;
 
+import config.Modul34Config;
 import net.miginfocom.swing.MigLayout;
 import view.panel.CatalogSellerHubPanel;
 import view.panel.ItemCatalogPanel;
@@ -32,6 +35,8 @@ import view.ui.StatusBadge;
 public class MainFrame extends JFrame {
     public static final String CARD_REFERENSI = "REFERENSI";
     public static final String CARD_KATALOG_SELLER = "KATALOG_SELLER";
+    public static final String CARD_USER_SESI = "USER_SESI";
+    public static final String CARD_TRANSAKSI_PAJAK = "TRANSAKSI_PAJAK";
     public static final String CARD_LIVE_ESCROW = "LIVE_ESCROW";
     public static final String CARD_PENGATURAN_REPORT = "PENGATURAN_REPORT";
 
@@ -46,13 +51,18 @@ public class MainFrame extends JFrame {
 
     private final MasterReferensiPanel masterReferensiPanel = new MasterReferensiPanel();
     private final CatalogSellerHubPanel catalogSellerHubPanel = new CatalogSellerHubPanel();
+    private final BidderPanel bidderPanel = new BidderPanel();
+    private final SesiLelangPanel sesiLelangPanel = new SesiLelangPanel();
+    private final JTabbedPane userSesiTabs = new JTabbedPane();
+    private final TransaksiPajakPanel transaksiPajakPanel = new TransaksiPajakPanel();
     private final LiveAktivitasPanel liveAktivitasPanel = new LiveAktivitasPanel();
     private final PengaturanReportPanel pengaturanReportPanel = new PengaturanReportPanel();
 
     private final Map<String, JButton> activeNavButtons = new LinkedHashMap<>();
     private final StatusBadge mysqlBadge = new StatusBadge("• MySQL: Checking...",
             ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
-    private final StatusBadge apiBadge = new StatusBadge("• API: localhost:8081 (Go)",
+    private final StatusBadge apiBadge = new StatusBadge(
+            "• API: " + Modul34Config.API_BASE_URL.replaceFirst("^https?://", "") + " (Go)",
             ModernColors.BADGE_BLUE_BG, ModernColors.BADGE_BLUE_FG);
     private final StatusBadge wsBadge = new StatusBadge("• WebSocket: Connecting...",
             ModernColors.BADGE_AMBER_BG, ModernColors.BADGE_AMBER_FG);
@@ -64,6 +74,7 @@ public class MainFrame extends JFrame {
     private boolean isCompactNav = false;
     private boolean modul5Loaded = false;
     private boolean modul6Loaded = false;
+    private Consumer<String> onCardOpened;
 
     public MainFrame() {
         initializeUI();
@@ -72,7 +83,7 @@ public class MainFrame extends JFrame {
     }
 
     private void initializeUI() {
-        setTitle("ALOSAURUS — Admin Shell (Modul 1 & Modul 2)");
+        setTitle("ALOSAURUS — Admin Shell (Modul 1–6)");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         // Top Bar (Matching Screenshot 1 & 2)
@@ -98,6 +109,14 @@ public class MainFrame extends JFrame {
         btnModul2.addActionListener(e -> showCard(CARD_KATALOG_SELLER));
         activeNavButtons.put(CARD_KATALOG_SELLER, btnModul2);
 
+        JButton btnModul3 = createSidebarButton("3. User & Sesi Lelang", true);
+        btnModul3.addActionListener(e -> showCard(CARD_USER_SESI));
+        activeNavButtons.put(CARD_USER_SESI, btnModul3);
+
+        JButton btnModul4 = createSidebarButton("4. Transaksi & Pajak", true);
+        btnModul4.addActionListener(e -> showCard(CARD_TRANSAKSI_PAJAK));
+        activeNavButtons.put(CARD_TRANSAKSI_PAJAK, btnModul4);
+
         JButton btnModul5 = createSidebarButton("5. Aktivitas Live & Escrow", true);
         btnModul5.addActionListener(e -> showCard(CARD_LIVE_ESCROW));
         activeNavButtons.put(CARD_LIVE_ESCROW, btnModul5);
@@ -106,10 +125,15 @@ public class MainFrame extends JFrame {
         btnModul6.addActionListener(e -> showCard(CARD_PENGATURAN_REPORT));
         activeNavButtons.put(CARD_PENGATURAN_REPORT, btnModul6);
 
+        userSesiTabs.addTab("Akun Bidder", bidderPanel);
+        userSesiTabs.addTab("Sesi Lelang", sesiLelangPanel);
+
         // Content CardLayout
         contentPanel.setBackground(ModernColors.CANVAS_BG);
         contentPanel.add(masterReferensiPanel, CARD_REFERENSI);
         contentPanel.add(catalogSellerHubPanel, CARD_KATALOG_SELLER);
+        contentPanel.add(userSesiTabs, CARD_USER_SESI);
+        contentPanel.add(transaksiPajakPanel, CARD_TRANSAKSI_PAJAK);
         contentPanel.add(liveAktivitasPanel, CARD_LIVE_ESCROW);
         contentPanel.add(pengaturanReportPanel, CARD_PENGATURAN_REPORT);
 
@@ -164,6 +188,9 @@ public class MainFrame extends JFrame {
                 int contentWidth = compact ? width : Math.max(460, width - 236);
                 masterReferensiPanel.applyResponsiveLayout(contentWidth);
                 catalogSellerHubPanel.applyResponsiveLayout(contentWidth);
+                bidderPanel.applyResponsiveLayout(contentWidth);
+                sesiLelangPanel.applyResponsiveLayout(contentWidth);
+                transaksiPajakPanel.applyResponsiveLayout(contentWidth);
                 liveAktivitasPanel.applyResponsiveLayout(contentWidth);
                 pengaturanReportPanel.applyResponsiveLayout(contentWidth);
             }
@@ -176,18 +203,21 @@ public class MainFrame extends JFrame {
         sidebarPanel.setBackground(ModernColors.SIDEBAR_BG);
 
         if (compact) {
-            setLayout(new MigLayout("fill, insets 0", "[grow]", "[54!]0[46!]0[grow]0[28!]"));
-            sidebarPanel.setLayout(new MigLayout("fillx, insets 8 16 8 16", "[][grow, fill][grow, fill][grow, fill][grow, fill]"));
+            setLayout(new MigLayout("fill, insets 0", "[grow]", "[54!]0[76!]0[grow]0[28!]"));
+            sidebarPanel.setLayout(new MigLayout("fillx, insets 6 12 6 12", "[][grow, fill]"));
 
             JLabel brand = new JLabel("ALOSAURUS");
             brand.setForeground(Color.WHITE);
             brand.setFont(brand.getFont().deriveFont(Font.BOLD, 14f));
-            sidebarPanel.add(brand, "gapright 12");
+            sidebarPanel.add(brand, "gapright 10");
 
+            JPanel navGrid = new JPanel(new MigLayout("fillx, wrap 3, insets 0, gap 4 4", "[grow, fill][grow, fill][grow, fill]"));
+            navGrid.setOpaque(false);
             activeNavButtons.values().forEach(btn -> {
                 btn.setHorizontalAlignment(SwingConstants.CENTER);
-                sidebarPanel.add(btn, "h 30!");
+                navGrid.add(btn, "h 28!");
             });
+            sidebarPanel.add(navGrid, "growx");
 
             add(topBarPanel, "growx, wrap");
             add(sidebarPanel, "growx, wrap");
@@ -217,18 +247,11 @@ public class MainFrame extends JFrame {
             opCard.add(opRole, "gaptop 2");
             sidebarPanel.add(opCard, "growx");
 
-            // Active Modul 1 & 2
-            activeNavButtons.values().forEach(btn -> btn.setHorizontalAlignment(SwingConstants.LEFT));
-            sidebarPanel.add(activeNavButtons.get(CARD_REFERENSI), "h 38!");
-            sidebarPanel.add(activeNavButtons.get(CARD_KATALOG_SELLER), "h 38!");
-
-            // Visual disabled group slots matching the shared MainFrame shell
-            sidebarPanel.add(createSidebarButton("3. User & Sesi Lelang", false), "h 34!");
-            sidebarPanel.add(createSidebarButton("4. Transaksi & Pajak", false), "h 34!");
-
-            // Active Modul 5 & 6
-            sidebarPanel.add(activeNavButtons.get(CARD_LIVE_ESCROW), "h 38!");
-            sidebarPanel.add(activeNavButtons.get(CARD_PENGATURAN_REPORT), "h 38!");
+            // Active Modul 1-6
+            activeNavButtons.values().forEach(btn -> {
+                btn.setHorizontalAlignment(SwingConstants.LEFT);
+                sidebarPanel.add(btn, "h 38!");
+            });
 
             // Bottom version text
             JLabel shellVer = new JLabel("FlatLaf Swing Shell • v2.4");
@@ -248,7 +271,6 @@ public class MainFrame extends JFrame {
     }
 
     private void attachModul56Lifecycle() {
-        logoutRoleButton.addActionListener(e -> liveAktivitasPanel.disconnectWebSocket());
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -278,6 +300,13 @@ public class MainFrame extends JFrame {
             modul6Loaded = true;
             pengaturanReportPanel.loadData();
         }
+        if (onCardOpened != null) {
+            onCardOpened.accept(cardKey);
+        }
+    }
+
+    public void setOnCardOpened(Consumer<String> onCardOpened) {
+        this.onCardOpened = onCardOpened;
     }
 
     public void setMysqlConnected(boolean connected) {
@@ -305,6 +334,9 @@ public class MainFrame extends JFrame {
     public ItemCatalogPanel getItemCatalogPanel() { return catalogSellerHubPanel.getItemCatalogPanel(); }
     public SellerPanel getSellerPanel() { return catalogSellerHubPanel.getSellerPanel(); }
     public KurasiLotPanel getKurasiLotPanel() { return catalogSellerHubPanel.getKurasiLotPanel(); }
+    public BidderPanel getBidderPanel() { return bidderPanel; }
+    public SesiLelangPanel getSesiLelangPanel() { return sesiLelangPanel; }
+    public TransaksiPajakPanel getTransaksiPajakPanel() { return transaksiPajakPanel; }
     public LiveAktivitasPanel getLiveAktivitasPanel() { return liveAktivitasPanel; }
     public PengaturanReportPanel getPengaturanReportPanel() { return pengaturanReportPanel; }
     public JButton getLogoutRoleButton() { return logoutRoleButton; }
